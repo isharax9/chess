@@ -1,190 +1,129 @@
-# ♟️ Apex Chess — Offline On-Device Android Chess Suite
+# ♟️ Apex Chess — Neural Chess Engine & Offline Suite Monorepo
 
-**Apex Chess** (`com.apexchess.app`) is a 100% offline, subscription-free Android chess application built with **Jetpack Compose**, **Apple/macOS-inspired Liquid Glass chrome**, bespoke animated vector artwork, and a native **ARM64 NEON + DotProd** neural chess engine compiled directly from official Stockfish C++17 sources (exposed cleanly to players as **Apex AI**).
+This main repository (`isharax9/chess`) hosts the **native C++17 Stockfish NNUE neural chess engine core** (`src/`), upstream engine synchronization tooling (`scripts/`), automated Android build & release CI/CD workflows (`.github/workflows/`), and integrates the **Apex Chess Android application** as the [`android/`](https://github.com/isharax9/apex-chess-android) git submodule.
 
-- **Zero internet required** — All 20 bots, live Coach mode, inbuilt Phone Voice TTS, 126+ tactical puzzles, 12 interactive lessons, Game Review, and Analysis Lab run completely on-device.
-- **Android 15 / 16 / 17 Ready** — 100% **16 KB ELF page-size aligned** (`0x4000` across every `arm64-v8a` shared library) and 16 KB zip-aligned, with flagship X-axis LRA haptic compositions calibrated directly on Samsung Galaxy S26 Ultra (`SM-S948B`).
-
----
-
-## 📋 Release Changelog
-
-### `v1.3.0` — One-Tap Backup & Restore, Interactive Eval Bar Tutorial, Multi-Bot Home Showcase & 9-Level Custom Coach *(Latest)*
-- **One-Tap Backup & Restore (JSON / PGN)** in Settings (`BackupManager`):
-  - **Backup JSON**: Exports your entire local profile, Elo ratings, daily streak, bot crowns, puzzle & lesson progress, unlocked awards, settings, and every game (with full move-by-move reviews) via Android's native file picker—zero storage permissions required.
-  - **Restore JSON**: Atomically validates and restores a saved Apex Chess backup with full foreign-key remapping and corrupt-file protection.
-  - **Export All Games (`.pgn`)**: Exports your complete match history as a standard multi-game `.pgn` archive.
-- **Interactive Eval Bar Tutorial + Illustrated Quick Guide Sheet** in Learn:
-  - Featured **"How the Eval Bar Works"** card at the top of Learn with a live sample Eval Bar and two entry points:
-    - **Hands-On Lesson** (`lesson_00_eval_bar`): 4 interactive steps with a live animated Eval Bar reacting in real time as you play an opening push (`0.00 → +0.30`), capture a Bishop (`+3.20`), win a Queen (`+9.00`), and deliver forced Checkmate (`M1`).
-    - **Illustrated Quick Visual Guide Sheet** (`EvalBarQuickGuideSheet`): Plain-English 30-second cheat sheet with visual bars for Dead Even (`0.00`), White Advantage (`+3.20`), Black Advantage (`-5.00`), Forced Mate (`M2`), and everyday piece values.
-- **Animated Multi-Bot Showcase on Home**:
-  - Replaced the single last-played bot icon on Home's **Play Bots** card with `AnimatedBotsShowcaseIllustration`—a smooth 3-portrait fanned carousel cycling through your illustrated bots across all 5 tiers (`"20 AI Players"`).
-- **Expanded 9-Level & Customizable Coaching Sessions** (`CoachSessionSetupSheet`):
-  - Expanded **Play with Coach** from 4 tiers to **9 full-ladder levels** (`Beginner 250`, `Novice 550`, `Casual 850`, `Intermediate 1150`, `Club 1400`, `Advanced 1700`, `Master 2050`, `Grandmaster 2600`, `Apex Max 3400+`).
-  - Added full **Customize Coaching Session** setup sheet (accessible from Home, More, and Bots): choose Level, Side (`White` / `Random` / `Black`), Clock (`Unlimited` / `10 min` / `15 | 10` / `5 min`), and Coaching Style (`Full Guidance`, `Balanced Coach`, `Challenge Mode`).
-
-### `v1.2.1` — Genuine Distinct TTS Voices & Zero-Jitter Board Layout
-- **Eliminated Duplicate / Fallback TTS Voices**: Filtered out uninstalled Android TTS catalog placeholders (`KEY_FEATURE_NOT_INSTALLED` / `notInstalled`) and bare locale aliases that previously fell back silently to the same default voice, leaving only genuinely installed, distinct offline US & UK voices with friendly names (`US · Aria`, `US · Leo`, `US · Noah`, `UK · Sophie`, `UK · Arthur`, etc.).
-- **Zero-Jitter Board Stability in Coach, Bot, Puzzle & Lesson Modes**: Locked fixed heights for the Coach Dual-Bubble header (`136.dp`), Bot/OTB Hint & Quip banner (`54.dp`), Puzzle feedback card (`78.dp`), and Lesson Coach card (`86.dp`) so the chessboard never shifts vertically when Coach tips, hints, reply bubbles, or Follow-Up/Retry buttons appear.
-
-### `v1.2.0` — Native Phone Voice TTS, Piece-by-Piece Flagship LRA Haptics & 44.1 kHz Staunton Acoustics
-- **Inbuilt Mobile Voice TTS & Live Move Announcer**:
-  - Added Android 11–17 `<queries>` TTS service discovery (`android.intent.action.TTS_SERVICE`) so Apex Chess reactively discovers every installed phone TTS engine and on-device Studio Neural / HD voice pack (verified with 18+ Studio Neural on-device voices on Galaxy S26 Ultra).
-  - **Phone Natural** default preset (`1.00x` speed, `1.00x` pitch) preserves your phone's natural neural voice with zero pitch distortion, plus **Warm Mentor**, **Crisp Analyst**, and **Calm Master** presets, custom speed/pitch sliders, engine switcher, and direct shortcut to system Phone Voice settings.
-  - **Spoken Move & Game Announcements** (`ChessSpeechFormatter`) calls out moves, captures, en passant, castling, promotions, checks, checkmates, and puzzle solves in natural English, alongside spoken Coach commentary and Lesson tips.
-- **Piece-Signature Flagship LRA Haptic Engine (`ChessHapticsEngine`)**:
-  - Calibrated against the Samsung Galaxy S26 Ultra's flagship X-axis Linear Resonant Actuator (`8/8` hardware primitives: `TICK`, `LOW_TICK`, `CLICK`, `THUD`, `SPIN`, `QUICK_RISE`, `SLOW_RISE`, `QUICK_FALL`, using `VibrationAttributes.USAGE_TOUCH` with amplitude-waveform fallbacks for older devices).
-  - **Every chess piece has its own physical weight & rhythm** across pickup, square-crossing drag detents, and landing:
-    - ♙ **Pawn**: Nimble light ivory tap (single step) & brisk two-beat opening stride (double push).
-    - ♘ **Knight**: Unmistakable 3-beat equine L-gallop (takeoff → 90° pivot → firm landing).
-    - ♗ **Bishop**: Silky diagonal tuck & swift satin long-diagonal sniper glide.
-    - ♖ **Rook**: Solid stone fortress lock & heavy rolling sweep with deep LRA `THUD`.
-    - ♕ **Queen**: Commanding `QUICK_RISE` regal surge + crisp sovereign double-lock.
-    - ♔ **King**: Heaviest weighted monolith `THUD` + dignified settle.
-  - **Tactical Event Choreography**: Attacker-and-victim mass-weighted Captures, En Passant swipe, two-piece Kingside/Queenside Castling choreography, ascending Promotion burst, triple-beat Check heartbeat, Checkmate victory crescendo, and Illegal move refusal.
-  - **Sound & Piece Haptics Studio** in Settings: live hardware motor readout, 3-tier Haptic Strength (`Subtle` / `Balanced` / `Pro Crisp`), and interactive tap-to-feel test bench for all 6 pieces and 5 tactical events.
-- **44.1 kHz Physical-Modeling Staunton Wood Acoustics**:
-  - Upgraded `SoundEffectsPlayer` from 22.05 kHz sine waves to 44.1 kHz coupled board-cavity & hardwood contact transient synthesis with distinct acoustic mass per piece.
-- **Visual & Profile Polish**:
-  - Dedicated **Board Themes & Notation** screen, lifelike illustrated bot portraits, and custom **Profile Photo** upload.
-
-### `v1.1.0` — Full Coaching Session, 3-Stage Game Review & 120Hz Motion
-- **Live Coaching Session**: Dual-bubble Coach commentary, 6-toggle live Coach Settings sheet, horizontal evaluation bar, live suggestion & opponent threat arrows, progressive 3-step hints, and refutation follow-up previews.
-- **3-Stage Game Review & Skill Meters**: Accuracy summary, Opening/Middlegame/Endgame skill meters, guided walkthrough, Retry Mistakes drills, and one-tap Jump to Analysis Lab.
-- **120Hz Board Motion & 90° L-Shaped Knight Arrows**: Physical piece lift arc with dynamic shadows, animated arrows, and spring-pop move classification badges.
-
-### `v1.0.0` — Initial Offline Android Chess Suite Release
-- Native ARM64 NEON + DotProd Stockfish C++17 JNI engine (**Apex AI**) with **16 KB ELF page alignment** (`0x4000`), 4 consumer-friendly AI profiles, 20 adaptive bots (`250–3400+` Elo), Auto-Save & Continue Previous Game, 126+ tactical puzzles, 12 interactive lessons, local Elo ratings, 15 3D unlockable awards, and automated GitHub Actions release CI/CD.
+> 📱 **Looking for the Android App README, live Samsung Galaxy S26 Ultra screenshots, UI features, and full app changelog?**  
+> See the dedicated Android application repository: **[`isharax9/apex-chess-android` → `android/README.md`](https://github.com/isharax9/apex-chess-android#readme)**
 
 ---
 
-## 📱 Live Screenshots (Samsung Galaxy S26 Ultra)
+## 🧠 How the Neural Chess Engine Works (Apex AI / Stockfish NNUE)
 
-### Home Hub, Continue Previous Game, Interactive Ratings & Live Play
+Apex Chess runs a **100% offline, on-device neural chess engine** compiled directly from official **Stockfish C++17** sources and exposed cleanly to players as **Apex AI**. Zero cloud servers, API calls, or internet connectivity are required.
 
-| Home Hub & Continue Game | Interactive Rating Detail | Live Matte-Dark Board |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/01_home.png" width="260" alt="Home Hub with Liquid Glass & Continue Game"/> | <img src="docs/screenshots/02_rating_detail.png" width="260" alt="Interactive Rating Detail Sheet"/> | <img src="docs/screenshots/03_play_board_active.png" width="260" alt="Live Match Board"/> |
+```mermaid
+flowchart LR
+    A["Board Position (FEN / Moves)"] --> B["Feature Transformer (L1 = 1024)\nK32H3 + FullThreats + PP_3Wide"]
+    B --> C["Incremental Accumulator Cache\n(ARM64 NEON+DotProd / x86 SSE4.1)"]
+    C --> D["fc_0 (1024 → 32)\nSqrClippedReLU + ClippedReLU"]
+    D --> E["fc_1 (64 → 32)\nSqrClippedReLU + ClippedReLU"]
+    E --> F["Skip-Connected fc_2 (128 → 1)\n192 Material/Phase Layer Stacks"]
+    F --> G["Parallel Alpha-Beta Search +\nWDL Win/Draw/Loss Model"]
+    G --> H["JNI C++17 Bridge\nlibstockfish_jni.so (16 KB ELF)"]
+    H --> I["Apex Chess Android App\n20 Bots · Coach · Eval Bar · Review"]
+```
 
-### Puzzles Progression Map, Guided Lessons & Game History
+### 1. NNUE (Efficiently Updatable Neural Network)
+- **Weights File**: `nn-f12a5c2e781c.nnue` (~138 MB, defined in [`src/evaluate.h`](src/evaluate.h) and downloaded via `scripts/net.sh`).
+- **3 Specialized Input Feature Sets** ([`src/nnue/nnue_architecture.h`](src/nnue/nnue_architecture.h)):
+  - **`K32H3` (PSQ Features)**: King-bucketed piece-square positional geometry.
+  - **`FullThreats` (Threat Features)**: Attack and defense interactions between pieces on the board.
+  - **`PP_3Wide` (Piece-Pair Features)**: Multi-piece coordination patterns.
+- **Incremental Accumulator (`L1 = 1024`)**: Instead of re-evaluating the entire board from scratch on every candidate move, `AccumulatorStack` and `AccumulatorCaches` incrementally add/remove only the features affected by the moved or captured piece—making neural evaluation fast enough for millions of nodes per second on mobile CPUs.
+- **Quantized Sparse Feed-Forward Head (`192` Layer Stacks)**:
+  - `fc_0`: Sparse-input affine transform (`1024 → 32`) followed by paired `SqrClippedReLU` + `ClippedReLU` activations (`64` outputs).
+  - `fc_1`: Dense affine layer (`64 → 32`) followed by paired `SqrClippedReLU` + `ClippedReLU` activations (`64` outputs).
+  - `fc_2`: Skip-connected output affine layer (`128 → 1`) across **192 game-phase / material stacks** outputting a crisp centipawn evaluation.
 
-| Tactical Puzzles Path | Interactive Learn Path | Searchable Game History |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/05_puzzles_path.png" width="260" alt="Puzzles Winding Path"/> | <img src="docs/screenshots/06_learn_path.png" width="260" alt="Learn Stepping-Stone Path"/> | <img src="docs/screenshots/07_review_hub.png" width="260" alt="Game History & Review Hub"/> |
+### 2. Search Engine, WDL Calibration & Adaptive Play
+- **Alpha-Beta Search**: Parallel Lazy SMP search with Iterative Deepening, Transposition Tables, Aspiration Windows, Null-Move Pruning, and Late Move Reductions (LMR).
+- **WDL (Win / Draw / Loss) Probability Model**: Converts centipawn evaluations into calibrated expected scores—powering the live **Eval Bar**, **Move Classification** (`Brilliant`, `Great`, `Best`, `Inaccuracy`, `Mistake`, `Blunder`), **Game Review Accuracy %**, and **Estimated Performance Elo**.
+- **4 Consumer-Friendly Resource Profiles**: *Battery Saver* (`1` thread / `32 MB` hash), *Balanced* (`2` threads / `64 MB`), *Tournament Pro* (`4` threads / `128 MB`), and *Grandmaster Max* (`6` threads / `256 MB`).
 
-### Full Coaching Session, 3-Stage Game Review & L-Shaped Knight Arrows (`v1.1.0`)
-
-| Live Coaching Session | 6-Toggle Coach Settings (TTS) | 3-Stage Review Summary & Skills |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/14_coach_session.png" width="260" alt="Live Coaching Session"/> | <img src="docs/screenshots/15_coach_settings.png" width="260" alt="6-Toggle Coach Settings"/> | <img src="docs/screenshots/16_review_summary.png" width="260" alt="Game Review Summary with Skills"/> |
-
-| Guided Walkthrough & Skill Meter | One-Tap Jump to Analysis (L-Arrows) | 20 Adaptive Apex AI Bots |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/17_review_walkthrough.png" width="260" alt="Guided Game Review Walkthrough"/> | <img src="docs/screenshots/18_analysis_jump.png" width="260" alt="Analysis Lab with 90-degree Knight Arrows"/> | <img src="docs/screenshots/12_bots.png" width="260" alt="20 Adaptive Bots"/> |
-
-### Profile, 3D Awards, 4 Apex AI Profiles & More Hub
-
-| Profile & 3D Embossed Awards | 4 Apex AI Engine Profiles | Tap `(i)` Profile Info Dialog |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/09_profile_awards.png" width="260" alt="Profile and 3D Embossed Awards"/> | <img src="docs/screenshots/10_settings_ai_profiles.png" width="260" alt="4 Apex AI Engine Profiles"/> | <img src="docs/screenshots/11_ai_profile_info.png" width="260" alt="Tournament Pro Info Dialog"/> |
-
----
-
-## ✨ Key Features
-
-- **Apple / macOS Liquid Glass Chrome & Tactile Depth UI**
-  - Translucent frosted top header & bottom navigation dock with a sliding Liquid Glass lens indicator, specular rim highlights, and crisp white active vector silhouettes.
-  - Depth-of-field cards with directional studio gradients, radial accent glows, spring press physics, and 3D extruded green CTA buttons.
-  - Bespoke multi-layered animated Compose vector illustrations (ticking Rapid stopwatch, glowing Blitz lightning, drifting Bullet shell, flickering Streak flame, Rook-Bot mascot, illustrated Coach portrait, and 3D metallic Award medals).
-- **Auto-Save & Continue Previous Game**
-  - Accidentally closed the app or hit Back mid-match? Every move auto-saves to DataStore and surfaces a highlighted **Continue Previous Game** card on Home to resume your exact position, clocks, and turn immediately.
-- **20 Adaptive Apex AI Opponents (250 – 3400+ Elo)**
-  - 5 tiers (*Novice*, *Casual*, *Club*, *Master*, *Grandmaster & Apex AI*), distinct playstyles, live quips, trophy crowns, and Bullet / Blitz / Rapid / Unlimited clocks.
-- **Play with Coach (Unlimited & Free)**
-  - Real-time move classification badges (`Brilliant`, `Great`, `Best`, `Inaccuracy`, `Mistake`, `Blunder`), deterministic tactical motif explanations (forks, pins, skewers, hanging pieces, mate threats), 3-step progressive hints (*Idea → Piece → Exact Move*), threat arrows, refutation previews, and unlimited takebacks.
-- **Full On-Device Game Review & Retry Mistakes**
-  - WDL-calibrated Accuracy %, estimated performance Elo, interactive Advantage Graph, best-line previews, PGN import/export, and interactive **Retry Mistakes** drills.
-- **126+ Curated Puzzles, Daily Puzzle & "My Mistakes"**
-  - Winding Wood → Master rank path (`400–2210` Elo), deterministic Daily Puzzle, personal puzzles mined automatically from your own reviewed games, and Apex AI alternate-win verification.
-- **13 Interactive Guided Lessons & Eval Bar Tutorial (`v1.3.0`)**
-  - Isometric diamond stepping-stone path across *Playing The Game*, *Tactical Weapons*, and *Strategy & Endgames*, led by a hands-on **How the Eval Bar Works** interactive lesson + **Illustrated Quick Visual Guide**.
-- **One-Tap Backup & Restore (`v1.3.0`)**
-  - Export/restore your complete offline profile, ratings, awards, bot trophies, settings, and reviewed games as `.json`, or export all games as a `.pgn` archive right from Settings.
-- **Interactive Local Progression & 15 Unlockable Awards**
-  - Automatic Rapid / Blitz / Bullet / Puzzle Elo tracking with interactive Rating Detail sheets (W/D/L stats, rating progression sparkline, one-tap rated play), Daily Streak tracking, and 15 unlockable 3D Award medals.
-- **Inbuilt Mobile Phone Voice TTS & Live Move Announcer (`v1.2.0`)**
-  - Uses your phone's built-in neural TTS engine (such as Samsung Galaxy S26 Ultra's on-device Studio Neural voices) to announce moves, checks, checkmates, Coach explanations, and Lesson tips—100% offline with selectable engine, voice packs, tone presets, and speed/pitch sliders.
-- **Piece-Signature Flagship LRA Haptics & 44.1 kHz Staunton Wood Sound (`v1.2.0`)**
-  - Every chess piece (♙ Pawn, ♘ Knight, ♗ Bishop, ♖ Rook, ♕ Queen, ♔ King) and event (Capture, En Passant, Castle, Promotion, Check, Checkmate) plays a bespoke hardware `VibrationEffect.Composition` LRA waveform paired with 44.1 kHz physically modeled wood acoustics, plus an interactive **Sound & Piece Haptics Studio** in Settings.
-- **4 Friendly Apex AI Engine Profiles**
-  - Choose between **Battery Saver**, **Balanced**, **Tournament Pro**, and **Grandmaster Max** — with plain-English `(i)` info dialogs explaining how each mode works instead of raw technical sliders.
+### 3. Native Android JNI Bridge & 16 KB Page Alignment
+- **Direct C++17 Integration**: [`android/app/src/main/cpp/stockfish_jni.cpp`](https://github.com/isharax9/apex-chess-android/blob/main/app/src/main/cpp/stockfish_jni.cpp) embeds Stockfish's `Stockfish::Engine` class directly in-process via CMake (`-std=c++17 -O3 -DNNUE_EMBEDDING_OFF`)—auto-discovering `src/*.cpp` so upstream Stockfish updates compile cleanly without manual file lists.
+- **Mobile SIMD Acceleration**:
+  - **`arm64-v8a`**: `-DIS_64BIT -DUSE_NEON=8 -DUSE_NEON_DOTPROD -DUSE_POPCNT -march=armv8.2-a+dotprod`
+  - **`x86_64`**: `-DIS_64BIT -DUSE_SSE2 -DUSE_SSSE3 -DUSE_SSE41 -msse4.1 -mpopcnt`
+- **Android 15 / 16 / 17 16 KB Alignment**: Linked with `-Wl,-z,max-page-size=16384` so every `LOAD` segment is verified `0x4000`-aligned in CI.
 
 ---
 
-## 🏗️ Architecture & Tech Stack
+## 📅 Main Repository Release & Engine Timeline
 
-| Layer | Technology |
+### Apex Chess Suite Releases (`isharax9/chess`)
+
+| Version | Release Date (UTC+05:30) | Summary |
+| :--- | :--- | :--- |
+| **`v1.3.0`** *(Latest)* | **2026-12-20 17:45** | One-tap Backup & Restore (JSON/PGN), Interactive Eval Bar Tutorial + Illustrated Quick Guide Sheet, Animated Multi-Bot Home Showcase & 9-Level Customizable Coach Sessions |
+| **`v1.2.1`** | **2026-12-20 17:19** | Filtered uninstalled/duplicate Android TTS catalog entries (12 genuine distinct offline voices) & locked fixed header heights for zero vertical board shift |
+| **`v1.2.0`** | **2026-12-20 17:10** | Native Phone Voice TTS & Live Move Announcer, Piece-by-Piece Flagship LRA Haptic Engine (`8/8` primitives tuned on Galaxy S26 Ultra) & 44.1 kHz Staunton Wood Acoustics |
+| **`v1.1.0`** | **2026-12-20 15:55** | Full Coaching Session (dual bubbles, 6-toggle settings), 3-Stage Game Review & Skill Meters, 120Hz Board Motion, 90° L-Shaped Knight Arrows & CI Keystore Fix |
+| **`v1.0.0`** | **2026-12-20 15:43** | Initial Signed Offline Android Chess Suite Release — ARM64 NEON+DotProd JNI Core, 16 KB ELF Alignment, Continue Previous Game, 4 Apex AI Profiles, 20 Bots, 126+ Puzzles & CI/CD Pipeline |
+
+### Upstream Stockfish Engine Base Dates (`upstream/master`)
+
+| Tag / Commit | Date | Details |
+| :--- | :--- | :--- |
+| **`stockfish-dev-20261219-a7af0dc9`** *(Active Base)* | **2026-12-19** | Latest upstream C++17 NNUE engine sync (`nn-f12a5c2e781c.nnue`, bulk affine weights & ~240% NNUE eval speedup) |
+| **`sf_19`** | **2026-09-05** | Stockfish 19 major release milestone |
+| **`sf_18`** (`stockfish-dev-20260131-cb3d4ee9`) | **2026-01-31** | Stockfish 18 major release milestone |
+| **`sf_17.1`** | **2025-03-30** | Stockfish 17.1 release milestone |
+
+---
+
+## 📁 Repository Layout
+
+| Path | Purpose |
 | :--- | :--- |
-| **UI & Design System** | Jetpack Compose (Material 3), Custom Canvas Vector Art & Animations, Navigation Compose |
-| **Native Chess Core** | Official Stockfish C++17 + JNI (`libstockfish_jni.so`), NDK `r27c` (`27.3.13750724`), CMake `3.31.6`, NEON + DotProd (`arm64-v8a`), SSE4.1 (`x86_64`), **16 KB ELF Page Alignment (`-Wl,-z,max-page-size=16384`)** |
-| **Rules & Domain** | Pure-Kotlin FIDE MoveGenerator (Perft-verified), FEN/PGN/SAN + Figurine SAN codecs, ECO Opening Book, Offline `TacticalDetector` & `CoachEngine`, WDL `GameReviewPipeline`, `PuzzleEngine`, `ProgressionEngine` |
-| **Persistence** | Room SQLite (`v2` with lossless `MIGRATION_1_2`) + Jetpack DataStore (`1.1.4`, 16 KB aligned) |
-| **Audio, Voice & Haptics** | 44.1 kHz Procedural Staunton Wood PCM Synthesizer, Hardware-Adaptive `ChessHapticsEngine` (`VibrationEffect.Composition` 8/8 LRA Primitives + Waveform Fallback), Native On-Device Android `TextToSpeech` + `ChessSpeechFormatter` |
-| **Testing** | 29 JVM unit tests (`PerftTest`, `FenPgnSanTest`, `DomainEnginesTest`, `GameSkillsAnalyzerTest`, `ProgressionAndContentTest`, `AudioAndHapticsTest`, `BackupManagerTest`) + On-Device Hardware Instrumentation tests (`StockfishJniTest`, `S26UltraHardwareAudioHapticsTest`) |
+| [`src/`](src/) | Official Stockfish C++17 chess engine & NNUE neural network source tree + desktop `Makefile` |
+| [`android/`](https://github.com/isharax9/apex-chess-android) | **Apex Chess Android App** git submodule (Jetpack Compose UI, Room DB, JNI bridge, Haptics, TTS) — see [`android/README.md`](https://github.com/isharax9/apex-chess-android#readme) |
+| [`scripts/`](scripts/) | `install.sh` (one-command Android build + USB install), `sync-stockfish.sh` (upstream engine sync), `net.sh` (NNUE weight fetch & SHA256 verify) |
+| [`.github/workflows/`](.github/workflows/) | `android-release.yml` (unit tests, 16 KB alignment check, signed APK/AAB GitHub Releases) & `sync-stockfish.yml` (automated weekly upstream engine sync) |
+| [`docs/`](docs/) | Design specs, implementation plans, and reference media |
+| [`tests/`](tests/) | Native Stockfish engine test suite |
 
 ---
 
-## 🛠️ Building & Installing Locally
+## 🛠️ Cloning, Building & Syncing
 
-### Prerequisites
-- **JDK 17**
-- **Android SDK 35**, **NDK `27.3.13750724`**, **CMake `3.31.6`**
-
-### Clone (with Android Submodule)
+### Clone Full Monorepo (Including Android Submodule)
 ```bash
 git clone --recurse-submodules https://github.com/isharax9/chess.git
 cd chess
 ```
 
-### One-Command Build, Install & Launch on Connected Device
+### Build & Install the Android App on Any Connected Phone
 ```bash
-# Auto-detects USB device (or specify ANDROID_SERIAL=<device-id>)
+# Builds Debug APK with NDK r27c + NNUE and installs via adb (preserves app data)
 ./scripts/install.sh
 ```
+For full Android architecture, screenshots, Gradle commands, and multi-device ADB instructions, see **[`android/README.md`](https://github.com/isharax9/apex-chess-android#readme)**.
 
-### Run Tests & Build APKs Manually
+### Compile Native Desktop / CLI Stockfish Engine (`src/`)
 ```bash
-cd android
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-./gradlew :app:assembleRelease
+cd src
+make -j profile-build
 ```
+Run `make help` inside `src/` to inspect all platform targets (x86-64 AVX-512/AVX2/BMI2, Apple Silicon / ARM64 NEON, etc.).
 
----
-
-## 🚀 Automated CI/CD Release Pipeline & Upstream Sync
-
-### GitHub Actions Android Release Pipeline
-- **Workflow**: [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)
-- **Triggers**:
-  - Push / PR to `master` or `main`: Runs all JVM unit tests, builds Debug APK, verifies **16 KB ELF page-size alignment** on every `arm64-v8a` `.so`, and uploads `ApexChess-APK`.
-  - Git tag push (`v*`, e.g. `git tag v1.0.0 && git push origin v1.0.0`) or manual `workflow_dispatch`: Builds signed Release APK & Play Store AAB, verifies 16 KB ELF alignment, and automatically publishes a **GitHub Release** with attached `.apk` and `.aab` files.
-- **Optional Release Signing Secrets** (Repository Settings → Secrets → Actions):
-  - `SIGNING_KEYSTORE_BASE64` (base64-encoded `.jks` keystore)
-  - `SIGNING_STORE_PASSWORD`
-  - `SIGNING_KEY_ALIAS`
-  - `SIGNING_KEY_PASSWORD`
-  *(If omitted, release builds fall back cleanly to debug signing so CI never breaks.)*
-
-### Syncing Upstream Stockfish Updates
+### Sync Upstream Stockfish Updates
 ```bash
 ./scripts/sync-stockfish.sh
 ```
-Or trigger [`.github/workflows/sync-stockfish.yml`](.github/workflows/sync-stockfish.yml) manually / weekly to stay current with official Stockfish engine & NNUE releases while keeping `android/` isolated.
+Or run [`.github/workflows/sync-stockfish.yml`](.github/workflows/sync-stockfish.yml) manually / on its weekly schedule to pull official Stockfish engine & NNUE updates while keeping `android/` cleanly isolated.
 
 ---
 
-## 📄 License
+## 🚀 Automated CI/CD Release Pipeline
 
-Apex Chess's native chess engine core is powered by official Stockfish under the **GNU General Public License v3.0 (GPLv3)**. See [Copying.txt](Copying.txt) for full license terms.
+- **Workflow**: [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)
+- **Push / PR to `master` or `main`**: Runs all JVM unit tests, builds Debug APK, verifies **16 KB ELF page-size alignment (`0x4000`)** on every `arm64-v8a` `.so`, and uploads `ApexChess-APK`.
+- **Git Tag Push (`v*`)**: Builds signed Release APK & Play Store AAB, verifies 16 KB ELF alignment, and publishes a **GitHub Release** with attached `.apk` and `.aab` artifacts.
+
+---
+
+## 📄 License & Acknowledgements
+
+- **GNU General Public License v3.0 (GPLv3)**: Stockfish and Apex Chess's native engine core are free software distributed under GPLv3. See [`Copying.txt`](Copying.txt) and [`AUTHORS`](AUTHORS) for full license terms and engine contributors.
+- **Neural Network Training Data**: Stockfish uses neural networks trained on data provided by the [Leela Chess Zero project](https://storage.lczero.org/files/training_data), made available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/odbl-10.txt).
