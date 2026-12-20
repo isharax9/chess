@@ -1,0 +1,13 @@
+# Android Gradle & IDE
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.nnue
