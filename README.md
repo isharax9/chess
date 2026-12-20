@@ -21,17 +21,21 @@
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/05_puzzles_path.png" width="260" alt="Puzzles Winding Path"/> | <img src="docs/screenshots/06_learn_path.png" width="260" alt="Learn Stepping-Stone Path"/> | <img src="docs/screenshots/07_review_hub.png" width="260" alt="Game History & Review Hub"/> |
 
-### Game Review, 20 Adaptive Bots & Profile / 3D Awards
+### Full Coaching Session, 3-Stage Game Review & L-Shaped Knight Arrows (`v1.1.0`)
 
-| On-Device Game Review | 20 Adaptive Apex AI Bots | Profile, Ratings & 3D Awards |
+| Live Coaching Session | 6-Toggle Coach Settings (TTS) | 3-Stage Review Summary & Skills |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/13_game_review.png" width="260" alt="Game Review with Move Classification"/> | <img src="docs/screenshots/12_bots.png" width="260" alt="20 Adaptive Bots"/> | <img src="docs/screenshots/09_profile_awards.png" width="260" alt="Profile and 3D Embossed Awards"/> |
+| <img src="docs/screenshots/14_coach_session.png" width="260" alt="Live Coaching Session"/> | <img src="docs/screenshots/15_coach_settings.png" width="260" alt="6-Toggle Coach Settings"/> | <img src="docs/screenshots/16_review_summary.png" width="260" alt="Game Review Summary with Skills"/> |
 
-### 4 Consumer-Friendly Apex AI Profiles, Info Dialogs & More Hub
-
-| Apex AI Engine Profiles | Tap `(i)` Profile Info Dialog | More Hub |
+| Guided Walkthrough & Skill Meter | One-Tap Jump to Analysis (L-Arrows) | 20 Adaptive Apex AI Bots |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/10_settings_ai_profiles.png" width="260" alt="4 Apex AI Engine Profiles"/> | <img src="docs/screenshots/11_ai_profile_info.png" width="260" alt="Tournament Pro Info Dialog"/> | <img src="docs/screenshots/08_more.png" width="260" alt="More Menu"/> |
+| <img src="docs/screenshots/17_review_walkthrough.png" width="260" alt="Guided Game Review Walkthrough"/> | <img src="docs/screenshots/18_analysis_jump.png" width="260" alt="Analysis Lab with 90-degree Knight Arrows"/> | <img src="docs/screenshots/12_bots.png" width="260" alt="20 Adaptive Bots"/> |
+
+### Profile, 3D Awards, 4 Apex AI Profiles & More Hub
+
+| Profile & 3D Embossed Awards | 4 Apex AI Engine Profiles | Tap `(i)` Profile Info Dialog |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/09_profile_awards.png" width="260" alt="Profile and 3D Embossed Awards"/> | <img src="docs/screenshots/10_settings_ai_profiles.png" width="260" alt="4 Apex AI Engine Profiles"/> | <img src="docs/screenshots/11_ai_profile_info.png" width="260" alt="Tournament Pro Info Dialog"/> |
 
 ---
 

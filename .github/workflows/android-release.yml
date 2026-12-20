@@ -65,10 +65,16 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Decode Release Keystore (if configured in Secrets)
-        if: "${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}"
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > android/app/release-keystore.jks
-          echo "SIGNING_STORE_FILE=${{ github.workspace }}/android/app/release-keystore.jks" >> "$GITHUB_ENV"
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+            echo "SIGNING_STORE_FILE=${{ github.workspace }}/android/app/release-keystore.jks" >> "$GITHUB_ENV"
+            echo "Release keystore decoded."
+          else
+            echo "No custom keystore secret provided; release build will use debug signing fallback."
+          fi
 
       - name: Build Debug APK
         if: "${{ github.event.inputs.build_type == 'debug' || startsWith(github.ref, 'refs/heads/') || github.event_name == 'pull_request' }}"
