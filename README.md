@@ -9,7 +9,11 @@
 
 ## 📋 Release Changelog
 
-### `v1.2.0` — Native Phone Voice TTS, Piece-by-Piece Flagship LRA Haptics & 44.1 kHz Staunton Acoustics *(Latest)*
+### `v1.2.1` — Genuine Distinct TTS Voices & Zero-Jitter Board Layout *(Latest)*
+- **Eliminated Duplicate / Fallback TTS Voices**: Filtered out uninstalled Android TTS catalog placeholders (`KEY_FEATURE_NOT_INSTALLED` / `notInstalled`) and bare locale aliases that previously fell back silently to the same default voice, leaving only genuinely installed, distinct offline US & UK voices with friendly names (`US · Aria`, `US · Leo`, `US · Noah`, `UK · Sophie`, `UK · Arthur`, etc.).
+- **Zero-Jitter Board Stability in Coach, Bot, Puzzle & Lesson Modes**: Locked fixed heights for the Coach Dual-Bubble header (`136.dp`), Bot/OTB Hint & Quip banner (`54.dp`), Puzzle feedback card (`78.dp`), and Lesson Coach card (`86.dp`) so the chessboard never shifts vertically when Coach tips, hints, reply bubbles, or Follow-Up/Retry buttons appear.
+
+### `v1.2.0` — Native Phone Voice TTS, Piece-by-Piece Flagship LRA Haptics & 44.1 kHz Staunton Acoustics
 - **Inbuilt Mobile Voice TTS & Live Move Announcer**:
   - Added Android 11–17 `<queries>` TTS service discovery (`android.intent.action.TTS_SERVICE`) so Apex Chess reactively discovers every installed phone TTS engine and on-device Studio Neural / HD voice pack (verified with 18+ Studio Neural on-device voices on Galaxy S26 Ultra).
   - **Phone Natural** default preset (`1.00x` speed, `1.00x` pitch) preserves your phone's natural neural voice with zero pitch distortion, plus **Warm Mentor**, **Crisp Analyst**, and **Calm Master** presets, custom speed/pitch sliders, engine switcher, and direct shortcut to system Phone Voice settings.
