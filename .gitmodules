@@ -1,0 +1,4 @@
+[submodule "android"]
+	path = android
+	url = https://github.com/isharax9/apex-chess-android.git
+	branch = main
