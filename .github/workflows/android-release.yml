@@ -7,6 +7,10 @@ on:
     branches:
       - master
       - main
+  pull_request:
+    branches:
+      - master
+      - main
   workflow_dispatch:
     inputs:
       build_type:
@@ -39,6 +43,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
           cache: 'gradle'
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
+            android/**/libs.versions.toml
 
       - name: Set up Android SDK & NDK
         uses: android-actions/setup-android@v3
@@ -61,7 +69,7 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Build Debug APK
-        if: "${{ github.event.inputs.build_type == 'debug' || startsWith(github.ref, 'refs/heads/') }}"
+        if: "${{ github.event.inputs.build_type == 'debug' || startsWith(github.ref, 'refs/heads/') || github.event_name == 'pull_request' }}"
         working-directory: android
         run: ./gradlew :app:assembleDebug
 

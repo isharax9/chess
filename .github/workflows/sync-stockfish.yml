@@ -1,0 +1,192 @@
+name: Sync Official Stockfish Upstream
+
+on:
+  schedule:
+    # Check weekly on Mondays at 06:00 UTC for new Official Stockfish major releases (sf_*)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      sync_target:
+        description: 'What to sync from official-stockfish/Stockfish'
+        required: true
+        default: 'latest_release'
+        type: choice
+        options:
+          - latest_release
+          - master
+      custom_ref:
+        description: 'Optional exact tag or commit SHA (e.g. sf_20) — overrides sync_target'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    name: Check & Sync Official Stockfish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository (with Android submodule)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Configure Git & Fetch Official Stockfish Upstream
+        id: check
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/official-stockfish/Stockfish.git
+          git fetch upstream --tags --prune
+
+          CUSTOM_REF="${{ github.event.inputs.custom_ref }}"
+          SYNC_TARGET="${{ github.event.inputs.sync_target || 'latest_release' }}"
+
+          if [ -n "$CUSTOM_REF" ]; then
+            TARGET_REF="$CUSTOM_REF"
+            TARGET_LABEL="$CUSTOM_REF"
+          elif [ "$SYNC_TARGET" = "master" ]; then
+            TARGET_REF="upstream/master"
+            TARGET_LABEL="master-$(git rev-parse --short upstream/master)"
+          else
+            LATEST_TAG=$(git tag -l 'sf_*' | grep -E '^sf_[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1)
+            if [ -z "$LATEST_TAG" ]; then
+              echo "No sf_* release tags found in upstream."
+              exit 1
+            fi
+            TARGET_REF="$LATEST_TAG"
+            TARGET_LABEL="$LATEST_TAG"
+          fi
+
+          TARGET_SHA=$(git rev-parse "${TARGET_REF}^{commit}")
+          echo "Target: $TARGET_LABEL ($TARGET_SHA)"
+
+          if git merge-base --is-ancestor "$TARGET_SHA" HEAD; then
+            echo "Already up-to-date with $TARGET_LABEL ($TARGET_SHA)."
+            echo "needs_sync=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New upstream Stockfish update available: $TARGET_LABEL ($TARGET_SHA)"
+            echo "needs_sync=true" >> "$GITHUB_OUTPUT"
+            echo "target_ref=$TARGET_REF" >> "$GITHUB_OUTPUT"
+            echo "target_label=$TARGET_LABEL" >> "$GITHUB_OUTPUT"
+            echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+            echo "branch_name=sync/stockfish-${TARGET_LABEL}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge Upstream & Keep Mobile-Only Pipelines
+        if: steps.check.outputs.needs_sync == 'true'
+        id: merge
+        run: |
+          BRANCH="${{ steps.check.outputs.branch_name }}"
+          TARGET_REF="${{ steps.check.outputs.target_ref }}"
+          TARGET_LABEL="${{ steps.check.outputs.target_label }}"
+
+          git checkout -B "$BRANCH"
+
+          # Merge upstream Stockfish changes; allow conflict cleanup for removed desktop workflows
+          set +e
+          git merge --no-commit --no-ff "$TARGET_REF"
+          MERGE_STATUS=$?
+          set -e
+
+          # Always keep ONLY our mobile/sync workflows — drop any upstream desktop workflows
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f")
+            if [ "$base" != "android-release.yml" ] && [ "$base" != "sync-stockfish.yml" ]; then
+              git rm -f --ignore-unmatch "$f" || rm -f "$f"
+            fi
+          done
+
+          # Preserve our mobile-specific files if upstream touched them
+          git checkout HEAD -- .github/workflows/android-release.yml .github/workflows/sync-stockfish.yml scripts/install.sh scripts/sync-stockfish.sh .gitmodules android 2>/dev/null || true
+
+          # Auto-resolve .gitignore by taking upstream and ensuring build-output/ remains ignored
+          if git ls-files -u -- .gitignore | grep -q .; then
+            git checkout --theirs -- .gitignore
+            grep -qxF 'build-output/' .gitignore || printf '\n# Android build outputs\nbuild-output/\n' >> .gitignore
+            git add .gitignore
+          fi
+
+          # Fail cleanly if any genuine code conflict remains
+          UNMERGED=$(git ls-files -u)
+          if [ -n "$UNMERGED" ]; then
+            echo "Unresolved merge conflicts detected:"
+            echo "$UNMERGED"
+            exit 1
+          fi
+
+          git add -A
+          git commit -m "Sync Official Stockfish upstream ($TARGET_LABEL)"
+
+          NNUE_FILE=$(sed -n 's/.*#define EvalFileDefaultName "\(nn-[0-9a-f]*\.nnue\)".*/\1/p' src/evaluate.h)
+          echo "nnue_file=$NNUE_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        if: steps.check.outputs.needs_sync == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
+            android/**/libs.versions.toml
+
+      - name: Set up Android SDK & NDK
+        if: steps.check.outputs.needs_sync == 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platforms;android-35
+            build-tools;35.0.1
+            ndk;27.3.13750724
+            cmake;3.31.6
+
+      - name: Verify Updated Stockfish NNUE, Unit Tests & Android NDK Build
+        if: steps.check.outputs.needs_sync == 'true'
+        run: |
+          cd src && sh ../scripts/net.sh
+          cd ../android
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Push Sync Branch & Open Pull Request
+        if: steps.check.outputs.needs_sync == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="${{ steps.check.outputs.branch_name }}"
+          TARGET_LABEL="${{ steps.check.outputs.target_label }}"
+          TARGET_SHA="${{ steps.check.outputs.target_sha }}"
+          NNUE_FILE="${{ steps.merge.outputs.nnue_file }}"
+
+          git push --force-with-lease origin "$BRANCH"
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -z "$EXISTING_PR" ]; then
+            gh pr create \
+              --base master \
+              --head "$BRANCH" \
+              --title "Sync Official Stockfish ($TARGET_LABEL)" \
+              --body "$(cat <<EOF
+          Automated sync with Official Stockfish **\`$TARGET_LABEL\`** (\`${TARGET_SHA}\`).
+
+          ### What Was Verified
+          - Upstream desktop/WASM workflows automatically stripped (keeping only Android & Sync workflows)
+          - Active Stockfish NNUE network: \`${NNUE_FILE}\` (downloaded & SHA-256 validated via \`scripts/net.sh\`)
+          - Android NDK C++17 JNI compilation (\`arm64-v8a\` & \`x86_64\`) **PASSED**
+          - Android JVM unit test suite (\`:app:testDebugUnitTest\`) **PASSED**
+          - Debug APK build (\`:app:assembleDebug\`) **PASSED**
+          EOF
+          )"
+          else
+            echo "Pull request #$EXISTING_PR already open for $BRANCH — updated branch."
+          fi
