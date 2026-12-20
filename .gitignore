@@ -22,5 +22,8 @@ __pycache__/
 tests/syzygy
 tests/bench_tmp.epd
 
-# Android build outputs
+# Android build outputs & local reference media
 build-output/
+QA and Ref/
+**/*.mp4
+.DS_Store
