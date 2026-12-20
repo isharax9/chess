@@ -1,161 +1,127 @@
-<div align="center">
+# ♟️ Apex Chess — Offline On-Device Android Chess Suite
 
-  [![Stockfish][stockfish128-logo]][website-link]
+**Apex Chess** (`com.apexchess.app`) is a 100% offline, subscription-free Android chess application built with **Jetpack Compose**, **Apple/macOS-inspired Liquid Glass chrome**, bespoke animated vector artwork, and a native **ARM64 NEON + DotProd** neural chess engine compiled directly from official Stockfish C++17 sources (exposed cleanly to players as **Apex AI**).
 
-  <h3>Stockfish</h3>
+- **Zero internet required** — All 20 bots, live Coach mode, 126+ tactical puzzles, 12 interactive lessons, Game Review, and Analysis Lab run completely on-device.
+- **Android 15 / 16 / 17 Ready** — 100% **16 KB ELF page-size aligned** (`0x4000` across every `arm64-v8a` shared library) and 16 KB zip-aligned.
 
-  A free and strong UCI chess engine.
-  <br>
-  <strong>[Explore Stockfish docs »][wiki-link]</strong>
-  <br>
-  <br>
-  [Report bug][issue-link]
-  ·
-  [Open a discussion][discussions-link]
-  ·
-  [Discord][discord-link]
-  ·
-  [Blog][website-blog-link]
+---
 
-  [![Build][build-badge]][build-link]
-  [![License][license-badge]][license-link]
-  <br>
-  [![Release][release-badge]][release-link]
-  [![Commits][commits-badge]][commits-link]
-  <br>
-  [![Website][website-badge]][website-link]
-  [![Fishtest][fishtest-badge]][fishtest-link]
-  [![Discord][discord-badge]][discord-link]
+## 📱 Live Screenshots (Samsung Galaxy S26 Ultra)
 
-</div>
+### Home Hub, Continue Previous Game, Interactive Ratings & Live Play
 
-## Overview
+| Home Hub & Continue Game | Interactive Rating Detail | Live Matte-Dark Board |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01_home.png" width="260" alt="Home Hub with Liquid Glass & Continue Game"/> | <img src="docs/screenshots/02_rating_detail.png" width="260" alt="Interactive Rating Detail Sheet"/> | <img src="docs/screenshots/03_play_board_active.png" width="260" alt="Live Match Board"/> |
 
-[Stockfish][website-link] is a **free and strong UCI chess engine** derived from
-Glaurung 2.1 that analyzes chess positions and computes the optimal moves.
+### Puzzles Progression Map, Guided Lessons & Game History
 
-Stockfish **does not include a graphical user interface** (GUI) that is required
-to display a chessboard and to make it easy to input moves. These GUIs are
-developed independently from Stockfish and are available online. **Read the
-documentation for your GUI** of choice for information about how to use
-Stockfish with it.
+| Tactical Puzzles Path | Interactive Learn Path | Searchable Game History |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/05_puzzles_path.png" width="260" alt="Puzzles Winding Path"/> | <img src="docs/screenshots/06_learn_path.png" width="260" alt="Learn Stepping-Stone Path"/> | <img src="docs/screenshots/07_review_hub.png" width="260" alt="Game History & Review Hub"/> |
 
-See also the Stockfish [documentation][wiki-usage-link] for further usage help.
+### Game Review, 20 Adaptive Bots & Profile / 3D Awards
 
-## Files
+| On-Device Game Review | 20 Adaptive Apex AI Bots | Profile, Ratings & 3D Awards |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/13_game_review.png" width="260" alt="Game Review with Move Classification"/> | <img src="docs/screenshots/12_bots.png" width="260" alt="20 Adaptive Bots"/> | <img src="docs/screenshots/09_profile_awards.png" width="260" alt="Profile and 3D Embossed Awards"/> |
 
-This distribution of Stockfish consists of the following files:
+### 4 Consumer-Friendly Apex AI Profiles, Info Dialogs & More Hub
 
-  * [README.md][readme-link], the file you are currently reading.
+| Apex AI Engine Profiles | Tap `(i)` Profile Info Dialog | More Hub |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/10_settings_ai_profiles.png" width="260" alt="4 Apex AI Engine Profiles"/> | <img src="docs/screenshots/11_ai_profile_info.png" width="260" alt="Tournament Pro Info Dialog"/> | <img src="docs/screenshots/08_more.png" width="260" alt="More Menu"/> |
 
-  * [Copying.txt][license-link], a text file containing the GNU General Public
-    License version 3.
+---
 
-  * [AUTHORS][authors-link], a text file with the list of authors for the project.
+## ✨ Key Features
 
-  * [src][src-link], a subdirectory containing the full source code, including a
-    Makefile that can be used to compile Stockfish on Unix-like systems.
+- **Apple / macOS Liquid Glass Chrome & Tactile Depth UI**
+  - Translucent frosted top header & bottom navigation dock with a sliding Liquid Glass lens indicator, specular rim highlights, and crisp white active vector silhouettes.
+  - Depth-of-field cards with directional studio gradients, radial accent glows, spring press physics, and 3D extruded green CTA buttons.
+  - Bespoke multi-layered animated Compose vector illustrations (ticking Rapid stopwatch, glowing Blitz lightning, drifting Bullet shell, flickering Streak flame, Rook-Bot mascot, illustrated Coach portrait, and 3D metallic Award medals).
+- **Auto-Save & Continue Previous Game**
+  - Accidentally closed the app or hit Back mid-match? Every move auto-saves to DataStore and surfaces a highlighted **Continue Previous Game** card on Home to resume your exact position, clocks, and turn immediately.
+- **20 Adaptive Apex AI Opponents (250 – 3400+ Elo)**
+  - 5 tiers (*Novice*, *Casual*, *Club*, *Master*, *Grandmaster & Apex AI*), distinct playstyles, live quips, trophy crowns, and Bullet / Blitz / Rapid / Unlimited clocks.
+- **Play with Coach (Unlimited & Free)**
+  - Real-time move classification badges (`Brilliant`, `Great`, `Best`, `Inaccuracy`, `Mistake`, `Blunder`), deterministic tactical motif explanations (forks, pins, skewers, hanging pieces, mate threats), 3-step progressive hints (*Idea → Piece → Exact Move*), threat arrows, refutation previews, and unlimited takebacks.
+- **Full On-Device Game Review & Retry Mistakes**
+  - WDL-calibrated Accuracy %, estimated performance Elo, interactive Advantage Graph, best-line previews, PGN import/export, and interactive **Retry Mistakes** drills.
+- **126+ Curated Puzzles, Daily Puzzle & "My Mistakes"**
+  - Winding Wood → Master rank path (`400–2210` Elo), deterministic Daily Puzzle, personal puzzles mined automatically from your own reviewed games, and Apex AI alternate-win verification.
+- **12 Interactive Guided Lessons**
+  - Isometric diamond stepping-stone path across *Playing The Game*, *Tactical Weapons*, and *Strategy & Endgames*.
+- **Interactive Local Progression & 15 Unlockable Awards**
+  - Automatic Rapid / Blitz / Bullet / Puzzle Elo tracking with interactive Rating Detail sheets (W/D/L stats, rating progression sparkline, one-tap rated play), Daily Streak tracking, and 15 unlockable 3D Award medals.
+- **4 Friendly Apex AI Engine Profiles**
+  - Choose between **Battery Saver**, **Balanced**, **Tournament Pro**, and **Grandmaster Max** — with plain-English `(i)` info dialogs explaining how each mode works instead of raw technical sliders.
 
-  * a file with the .nnue extension, storing the neural network for the NNUE
-    evaluation. Binary distributions will have this file embedded.
+---
 
-## Contributing
+## 🏗️ Architecture & Tech Stack
 
-__See [Contributing Guide](CONTRIBUTING.md).__
+| Layer | Technology |
+| :--- | :--- |
+| **UI & Design System** | Jetpack Compose (Material 3), Custom Canvas Vector Art & Animations, Navigation Compose |
+| **Native Chess Core** | Official Stockfish C++17 + JNI (`libstockfish_jni.so`), NDK `r27c` (`27.3.13750724`), CMake `3.31.6`, NEON + DotProd (`arm64-v8a`), SSE4.1 (`x86_64`), **16 KB ELF Page Alignment (`-Wl,-z,max-page-size=16384`)** |
+| **Rules & Domain** | Pure-Kotlin FIDE MoveGenerator (Perft-verified), FEN/PGN/SAN + Figurine SAN codecs, ECO Opening Book, Offline `TacticalDetector` & `CoachEngine`, WDL `GameReviewPipeline`, `PuzzleEngine`, `ProgressionEngine` |
+| **Persistence** | Room SQLite (`v2` with lossless `MIGRATION_1_2`) + Jetpack DataStore (`1.1.4`, 16 KB aligned) |
+| **Testing** | 18 JVM unit tests (`PerftTest`, `FenPgnSanTest`, `DomainEnginesTest`, `ProgressionAndContentTest`) + Hardware JNI instrumentation tests (`StockfishJniTest`) |
 
-### Donating hardware
+---
 
-Improving Stockfish requires a massive amount of testing. You can donate your
-hardware resources by installing the [Fishtest Worker][worker-link] and viewing
-the current tests on [Fishtest][fishtest-link].
+## 🛠️ Building & Installing Locally
 
-### Improving the code
+### Prerequisites
+- **JDK 17**
+- **Android SDK 35**, **NDK `27.3.13750724`**, **CMake `3.31.6`**
 
-In the [chessprogramming wiki][programming-link], many techniques used in
-Stockfish are explained with a lot of background information.
-The [section on Stockfish][programmingsf-link] describes many features
-and techniques used by Stockfish. However, it is generic rather than
-focused on Stockfish's precise implementation.
-
-The engine testing is done on [Fishtest][fishtest-link].
-If you want to help improve Stockfish, please read this [guideline][guideline-link]
-first, where the basics of Stockfish development are explained.
-
-Discussions about Stockfish take place these days mainly in the Stockfish
-[Discord server][discord-link]. This is also the best place to ask questions
-about the codebase and how to improve it.
-
-## Compiling Stockfish
-
-Stockfish has support for 32 or 64-bit CPUs, certain hardware instructions,
-big-endian machines such as Power PC, and other platforms.
-
-On Unix-like systems, it should be easy to compile Stockfish directly from the
-source code with the included Makefile in the folder `src`. In general, it is
-recommended to run `make help` to see a list of make targets with corresponding
-descriptions. An example suitable for most Intel and AMD chips:
-
-```
-cd src
-make -j profile-build
+### Clone (with Android Submodule)
+```bash
+git clone --recurse-submodules https://github.com/isharax9/chess.git
+cd chess
 ```
 
-Detailed compilation instructions for all platforms can be found in our
-[documentation][wiki-compile-link]. Our wiki also has information about
-the [UCI commands][wiki-uci-link] supported by Stockfish.
+### One-Command Build, Install & Launch on Connected Device
+```bash
+# Auto-detects USB device (or specify ANDROID_SERIAL=<device-id>)
+./scripts/install.sh
+```
 
-## Terms of use
+### Run Tests & Build APKs Manually
+```bash
+cd android
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+```
 
-Stockfish is free and distributed under the
-[**GNU General Public License version 3**][license-link] (GPL v3). Essentially,
-this means you are free to do almost exactly what you want with the program,
-including distributing it among your friends, making it available for download
-from your website, selling it (either by itself or as part of some bigger
-software package), or using it as the starting point for a software project of
-your own.
+---
 
-The only real limitation is that whenever you distribute Stockfish in some way,
-you MUST always include the license and the full source code (or a pointer to
-where the source code can be found) to generate the exact binary you are
-distributing. If you make any changes to the source code, these changes must
-also be made available under GPL v3.
+## 🚀 Automated CI/CD Release Pipeline & Upstream Sync
 
-## Acknowledgements
+### GitHub Actions Android Release Pipeline
+- **Workflow**: [`.github/workflows/android-release.yml`](.github/workflows/android-release.yml)
+- **Triggers**:
+  - Push / PR to `master` or `main`: Runs all JVM unit tests, builds Debug APK, verifies **16 KB ELF page-size alignment** on every `arm64-v8a` `.so`, and uploads `ApexChess-APK`.
+  - Git tag push (`v*`, e.g. `git tag v1.0.0 && git push origin v1.0.0`) or manual `workflow_dispatch`: Builds signed Release APK & Play Store AAB, verifies 16 KB ELF alignment, and automatically publishes a **GitHub Release** with attached `.apk` and `.aab` files.
+- **Optional Release Signing Secrets** (Repository Settings → Secrets → Actions):
+  - `SIGNING_KEYSTORE_BASE64` (base64-encoded `.jks` keystore)
+  - `SIGNING_STORE_PASSWORD`
+  - `SIGNING_KEY_ALIAS`
+  - `SIGNING_KEY_PASSWORD`
+  *(If omitted, release builds fall back cleanly to debug signing so CI never breaks.)*
 
-Stockfish uses neural networks trained on [data provided by the Leela Chess Zero
-project][lc0-data-link], which is made available under the [Open Database License][odbl-link] (ODbL).
+### Syncing Upstream Stockfish Updates
+```bash
+./scripts/sync-stockfish.sh
+```
+Or trigger [`.github/workflows/sync-stockfish.yml`](.github/workflows/sync-stockfish.yml) manually / weekly to stay current with official Stockfish engine & NNUE releases while keeping `android/` isolated.
 
+---
 
-[authors-link]:       https://github.com/official-stockfish/Stockfish/blob/master/AUTHORS
-[build-link]:         https://github.com/official-stockfish/Stockfish/actions/workflows/stockfish.yml
-[commits-link]:       https://github.com/official-stockfish/Stockfish/commits/master
-[discord-link]:       https://discord.gg/GWDRS3kU6R
-[issue-link]:         https://github.com/official-stockfish/Stockfish/issues/new?assignees=&labels=&template=BUG-REPORT.yml
-[discussions-link]:   https://github.com/official-stockfish/Stockfish/discussions/new
-[fishtest-link]:      https://tests.stockfishchess.org/tests
-[guideline-link]:     https://github.com/official-stockfish/fishtest/wiki/Creating-my-first-test
-[license-link]:       https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt
-[programming-link]:   https://www.chessprogramming.org/Main_Page
-[programmingsf-link]: https://www.chessprogramming.org/Stockfish
-[readme-link]:        https://github.com/official-stockfish/Stockfish/blob/master/README.md
-[release-link]:       https://github.com/official-stockfish/Stockfish/releases/latest
-[src-link]:           https://github.com/official-stockfish/Stockfish/tree/master/src
-[stockfish128-logo]:  https://stockfishchess.org/images/logo/icon_128x128.png
-[uci-link]:           https://backscattering.de/chess/uci/
-[website-link]:       https://stockfishchess.org
-[website-blog-link]:  https://stockfishchess.org/blog/
-[wiki-link]:          https://github.com/official-stockfish/Stockfish/wiki
-[wiki-compile-link]:  https://github.com/official-stockfish/Stockfish/wiki/Compiling-from-source
-[wiki-uci-link]:      https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands
-[wiki-usage-link]:    https://github.com/official-stockfish/Stockfish/wiki/Download-and-usage
-[worker-link]:        https://github.com/official-stockfish/fishtest/wiki/Running-the-worker
-[lc0-data-link]:      https://storage.lczero.org/files/training_data
-[odbl-link]:          https://opendatacommons.org/licenses/odbl/odbl-10.txt
+## 📄 License
 
-[build-badge]:        https://img.shields.io/github/actions/workflow/status/official-stockfish/Stockfish/stockfish.yml?branch=master&style=for-the-badge&label=stockfish&logo=github
-[commits-badge]:      https://img.shields.io/github/commits-since/official-stockfish/Stockfish/latest?style=for-the-badge
-[discord-badge]:      https://img.shields.io/discord/435943710472011776?style=for-the-badge&label=discord&logo=Discord
-[fishtest-badge]:     https://img.shields.io/website?style=for-the-badge&down_color=red&down_message=Offline&label=Fishtest&up_color=success&up_message=Online&url=https%3A%2F%2Ftests.stockfishchess.org%2Ftests%2Ffinished
-[license-badge]:      https://img.shields.io/github/license/official-stockfish/Stockfish?style=for-the-badge&label=license&color=success
-[release-badge]:      https://img.shields.io/github/v/release/official-stockfish/Stockfish?style=for-the-badge&label=official%20release
-[website-badge]:      https://img.shields.io/website?style=for-the-badge&down_color=red&down_message=Offline&label=website&up_color=success&up_message=Online&url=https%3A%2F%2Fstockfishchess.org
+Apex Chess's native chess engine core is powered by official Stockfish under the **GNU General Public License v3.0 (GPLv3)**. See [Copying.txt](Copying.txt) for full license terms.

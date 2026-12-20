@@ -16,7 +16,7 @@ on:
       build_type:
         description: 'Build Type (release or debug)'
         required: true
-        default: 'debug'
+        default: 'release'
         type: choice
         options:
           - release
@@ -27,11 +27,11 @@ permissions:
 
 jobs:
   build:
-    name: Build & Package Android APK
+    name: Test, Verify 16 KB Alignment & Package Android App
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
+      - name: Checkout Code (with Android Submodule)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -48,57 +48,94 @@ jobs:
             android/**/gradle-wrapper.properties
             android/**/libs.versions.toml
 
-      - name: Set up Android SDK & NDK
+      - name: Set up Android SDK, NDK r27c & CMake
         uses: android-actions/setup-android@v3
         with:
           packages: platforms;android-35 build-tools;35.0.1 ndk;27.3.13750724 cmake;3.31.6
 
-      - name: Download & Validate Stockfish NNUE
+      - name: Download & Validate Neural Network Asset
         run: |
           cd src && sh ../scripts/net.sh
 
       - name: Grant Execute Permission for Gradlew
         run: chmod +x android/gradlew
 
-      - name: Run Unit Tests
+      - name: Run JVM Unit Tests (Rules, Perft, Puzzles, Lessons, Progression)
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
+
+      - name: Decode Release Keystore (if configured in Secrets)
+        if: "${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}"
+        run: |
+          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > android/app/release-keystore.jks
+          echo "SIGNING_STORE_FILE=${{ github.workspace }}/android/app/release-keystore.jks" >> "$GITHUB_ENV"
 
       - name: Build Debug APK
         if: "${{ github.event.inputs.build_type == 'debug' || startsWith(github.ref, 'refs/heads/') || github.event_name == 'pull_request' }}"
         working-directory: android
         run: ./gradlew :app:assembleDebug
 
-      - name: Build Release APK & Bundle
+      - name: Build Signed Release APK & Play Store AAB
         if: "${{ github.event.inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/v') }}"
         working-directory: android
-        run: |
-          ./gradlew :app:assembleRelease :app:bundleRelease || ./gradlew :app:assembleDebug
+        run: ./gradlew :app:assembleRelease :app:bundleRelease
         env:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
 
+      - name: Verify 16 KB ELF Page-Size Alignment on All Native Libraries
+        run: |
+          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Inspecting $APK_PATH for 16 KB page alignment..."
+          TMP_DIR=$(mktemp -d)
+          unzip -q "$APK_PATH" "lib/arm64-v8a/*.so" -d "$TMP_DIR"
+          READELF="${ANDROID_HOME}/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          for so in "$TMP_DIR"/lib/arm64-v8a/*.so; do
+            echo "Checking $(basename "$so")..."
+            "$READELF" -l "$so" | grep "LOAD" | while read -r line; do
+              echo "  $line"
+              echo "$line" | grep -q "0x4000" || { echo "ERROR: $(basename "$so") LOAD segment is NOT 16 KB aligned!"; exit 1; }
+            done
+          done
+          echo "All arm64-v8a shared libraries passed 16 KB ELF alignment!"
+
+      - name: Prepare Friendly Artifact Filenames
+        run: |
+          mkdir -p release-artifacts
+          VERSION="${GITHUB_REF_NAME:-dev}"
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "release-artifacts/ApexChess-${VERSION}-release.apk"
+          fi
+          if [ -f android/app/build/outputs/apk/debug/app-debug.apk ]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk "release-artifacts/ApexChess-${VERSION}-debug.apk"
+          fi
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab "release-artifacts/ApexChess-${VERSION}-release.aab"
+          fi
+          ls -lh release-artifacts/
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ApexChess-APK
-          path: android/app/build/outputs/apk/**/*.apk
+          path: release-artifacts/*.apk
 
       - name: Upload AAB (Play Store Bundle) Artifact
         if: "${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'release' }}"
         uses: actions/upload-artifact@v4
         with:
           name: ApexChess-AAB
-          path: android/app/build/outputs/bundle/**/*.aab
+          path: release-artifacts/*.aab
 
-      - name: Create GitHub Release
+      - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "Apex Chess ${{ github.ref_name }}"
           files: |
-            android/app/build/outputs/apk/**/*.apk
-            android/app/build/outputs/bundle/**/*.aab
+            release-artifacts/*.apk
+            release-artifacts/*.aab
           generate_release_notes: true
           draft: false
           prerelease: false
