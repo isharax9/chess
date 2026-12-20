@@ -2,8 +2,41 @@
 
 **Apex Chess** (`com.apexchess.app`) is a 100% offline, subscription-free Android chess application built with **Jetpack Compose**, **Apple/macOS-inspired Liquid Glass chrome**, bespoke animated vector artwork, and a native **ARM64 NEON + DotProd** neural chess engine compiled directly from official Stockfish C++17 sources (exposed cleanly to players as **Apex AI**).
 
-- **Zero internet required** — All 20 bots, live Coach mode, 126+ tactical puzzles, 12 interactive lessons, Game Review, and Analysis Lab run completely on-device.
-- **Android 15 / 16 / 17 Ready** — 100% **16 KB ELF page-size aligned** (`0x4000` across every `arm64-v8a` shared library) and 16 KB zip-aligned.
+- **Zero internet required** — All 20 bots, live Coach mode, inbuilt Phone Voice TTS, 126+ tactical puzzles, 12 interactive lessons, Game Review, and Analysis Lab run completely on-device.
+- **Android 15 / 16 / 17 Ready** — 100% **16 KB ELF page-size aligned** (`0x4000` across every `arm64-v8a` shared library) and 16 KB zip-aligned, with flagship X-axis LRA haptic compositions calibrated directly on Samsung Galaxy S26 Ultra (`SM-S948B`).
+
+---
+
+## 📋 Release Changelog
+
+### `v1.2.0` — Native Phone Voice TTS, Piece-by-Piece Flagship LRA Haptics & 44.1 kHz Staunton Acoustics *(Latest)*
+- **Inbuilt Mobile Voice TTS & Live Move Announcer**:
+  - Added Android 11–17 `<queries>` TTS service discovery (`android.intent.action.TTS_SERVICE`) so Apex Chess reactively discovers every installed phone TTS engine and on-device Studio Neural / HD voice pack (verified with 18+ Studio Neural on-device voices on Galaxy S26 Ultra).
+  - **Phone Natural** default preset (`1.00x` speed, `1.00x` pitch) preserves your phone's natural neural voice with zero pitch distortion, plus **Warm Mentor**, **Crisp Analyst**, and **Calm Master** presets, custom speed/pitch sliders, engine switcher, and direct shortcut to system Phone Voice settings.
+  - **Spoken Move & Game Announcements** (`ChessSpeechFormatter`) calls out moves, captures, en passant, castling, promotions, checks, checkmates, and puzzle solves in natural English, alongside spoken Coach commentary and Lesson tips.
+- **Piece-Signature Flagship LRA Haptic Engine (`ChessHapticsEngine`)**:
+  - Calibrated against the Samsung Galaxy S26 Ultra's flagship X-axis Linear Resonant Actuator (`8/8` hardware primitives: `TICK`, `LOW_TICK`, `CLICK`, `THUD`, `SPIN`, `QUICK_RISE`, `SLOW_RISE`, `QUICK_FALL`, using `VibrationAttributes.USAGE_TOUCH` with amplitude-waveform fallbacks for older devices).
+  - **Every chess piece has its own physical weight & rhythm** across pickup, square-crossing drag detents, and landing:
+    - ♙ **Pawn**: Nimble light ivory tap (single step) & brisk two-beat opening stride (double push).
+    - ♘ **Knight**: Unmistakable 3-beat equine L-gallop (takeoff → 90° pivot → firm landing).
+    - ♗ **Bishop**: Silky diagonal tuck & swift satin long-diagonal sniper glide.
+    - ♖ **Rook**: Solid stone fortress lock & heavy rolling sweep with deep LRA `THUD`.
+    - ♕ **Queen**: Commanding `QUICK_RISE` regal surge + crisp sovereign double-lock.
+    - ♔ **King**: Heaviest weighted monolith `THUD` + dignified settle.
+  - **Tactical Event Choreography**: Attacker-and-victim mass-weighted Captures, En Passant swipe, two-piece Kingside/Queenside Castling choreography, ascending Promotion burst, triple-beat Check heartbeat, Checkmate victory crescendo, and Illegal move refusal.
+  - **Sound & Piece Haptics Studio** in Settings: live hardware motor readout, 3-tier Haptic Strength (`Subtle` / `Balanced` / `Pro Crisp`), and interactive tap-to-feel test bench for all 6 pieces and 5 tactical events.
+- **44.1 kHz Physical-Modeling Staunton Wood Acoustics**:
+  - Upgraded `SoundEffectsPlayer` from 22.05 kHz sine waves to 44.1 kHz coupled board-cavity & hardwood contact transient synthesis with distinct acoustic mass per piece.
+- **Visual & Profile Polish**:
+  - Dedicated **Board Themes & Notation** screen, lifelike illustrated bot portraits, and custom **Profile Photo** upload.
+
+### `v1.1.0` — Full Coaching Session, 3-Stage Game Review & 120Hz Motion
+- **Live Coaching Session**: Dual-bubble Coach commentary, 6-toggle live Coach Settings sheet, horizontal evaluation bar, live suggestion & opponent threat arrows, progressive 3-step hints, and refutation follow-up previews.
+- **3-Stage Game Review & Skill Meters**: Accuracy summary, Opening/Middlegame/Endgame skill meters, guided walkthrough, Retry Mistakes drills, and one-tap Jump to Analysis Lab.
+- **120Hz Board Motion & 90° L-Shaped Knight Arrows**: Physical piece lift arc with dynamic shadows, animated arrows, and spring-pop move classification badges.
+
+### `v1.0.0` — Initial Offline Android Chess Suite Release
+- Native ARM64 NEON + DotProd Stockfish C++17 JNI engine (**Apex AI**) with **16 KB ELF page alignment** (`0x4000`), 4 consumer-friendly AI profiles, 20 adaptive bots (`250–3400+` Elo), Auto-Save & Continue Previous Game, 126+ tactical puzzles, 12 interactive lessons, local Elo ratings, 15 3D unlockable awards, and automated GitHub Actions release CI/CD.
 
 ---
 
@@ -59,6 +92,10 @@
   - Isometric diamond stepping-stone path across *Playing The Game*, *Tactical Weapons*, and *Strategy & Endgames*.
 - **Interactive Local Progression & 15 Unlockable Awards**
   - Automatic Rapid / Blitz / Bullet / Puzzle Elo tracking with interactive Rating Detail sheets (W/D/L stats, rating progression sparkline, one-tap rated play), Daily Streak tracking, and 15 unlockable 3D Award medals.
+- **Inbuilt Mobile Phone Voice TTS & Live Move Announcer (`v1.2.0`)**
+  - Uses your phone's built-in neural TTS engine (such as Samsung Galaxy S26 Ultra's on-device Studio Neural voices) to announce moves, checks, checkmates, Coach explanations, and Lesson tips—100% offline with selectable engine, voice packs, tone presets, and speed/pitch sliders.
+- **Piece-Signature Flagship LRA Haptics & 44.1 kHz Staunton Wood Sound (`v1.2.0`)**
+  - Every chess piece (♙ Pawn, ♘ Knight, ♗ Bishop, ♖ Rook, ♕ Queen, ♔ King) and event (Capture, En Passant, Castle, Promotion, Check, Checkmate) plays a bespoke hardware `VibrationEffect.Composition` LRA waveform paired with 44.1 kHz physically modeled wood acoustics, plus an interactive **Sound & Piece Haptics Studio** in Settings.
 - **4 Friendly Apex AI Engine Profiles**
   - Choose between **Battery Saver**, **Balanced**, **Tournament Pro**, and **Grandmaster Max** — with plain-English `(i)` info dialogs explaining how each mode works instead of raw technical sliders.
 
@@ -72,7 +109,8 @@
 | **Native Chess Core** | Official Stockfish C++17 + JNI (`libstockfish_jni.so`), NDK `r27c` (`27.3.13750724`), CMake `3.31.6`, NEON + DotProd (`arm64-v8a`), SSE4.1 (`x86_64`), **16 KB ELF Page Alignment (`-Wl,-z,max-page-size=16384`)** |
 | **Rules & Domain** | Pure-Kotlin FIDE MoveGenerator (Perft-verified), FEN/PGN/SAN + Figurine SAN codecs, ECO Opening Book, Offline `TacticalDetector` & `CoachEngine`, WDL `GameReviewPipeline`, `PuzzleEngine`, `ProgressionEngine` |
 | **Persistence** | Room SQLite (`v2` with lossless `MIGRATION_1_2`) + Jetpack DataStore (`1.1.4`, 16 KB aligned) |
-| **Testing** | 18 JVM unit tests (`PerftTest`, `FenPgnSanTest`, `DomainEnginesTest`, `ProgressionAndContentTest`) + Hardware JNI instrumentation tests (`StockfishJniTest`) |
+| **Audio, Voice & Haptics** | 44.1 kHz Procedural Staunton Wood PCM Synthesizer, Hardware-Adaptive `ChessHapticsEngine` (`VibrationEffect.Composition` 8/8 LRA Primitives + Waveform Fallback), Native On-Device Android `TextToSpeech` + `ChessSpeechFormatter` |
+| **Testing** | 26 JVM unit tests (`PerftTest`, `FenPgnSanTest`, `DomainEnginesTest`, `GameSkillsAnalyzerTest`, `ProgressionAndContentTest`, `AudioAndHapticsTest`) + On-Device Hardware Instrumentation tests (`StockfishJniTest`, `S26UltraHardwareAudioHapticsTest`) |
 
 ---
 
