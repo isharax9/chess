@@ -39,12 +39,20 @@ cp "$APK_PATH" "$PROJECT_DIR/build-output/debug/apex-chess-debug.apk"
 echo "Build complete: $APK_PATH"
 
 if [ -x "$(command -v "$ADB")" ]; then
-    DEVICES=$($ADB devices | grep -v "List" | grep "device$" || true)
-    if [ -n "$DEVICES" ]; then
-        echo "Installing Apex Chess directly to connected Android device..."
-        $ADB install -r "$APK_PATH"
-        echo "Launching Apex Chess on device..."
-        $ADB shell am start -n com.apexchess.app/com.apexchess.app.MainActivity
+    # Prefer USB-connected physical hardware when multiple ADB transports (e.g. USB + Wi-Fi) exist
+    SERIAL="${ANDROID_SERIAL:-}"
+    if [ -z "$SERIAL" ]; then
+        SERIAL=$($ADB devices -l | awk '/device / && /usb:/ {print $1; exit}')
+    fi
+    if [ -z "$SERIAL" ]; then
+        SERIAL=$($ADB devices | awk 'NR>1 && $2=="device" {print $1; exit}')
+    fi
+
+    if [ -n "$SERIAL" ]; then
+        echo "Installing Apex Chess directly to connected Android device ($SERIAL)..."
+        $ADB -s "$SERIAL" install -r "$APK_PATH"
+        echo "Launching Apex Chess on device ($SERIAL)..."
+        $ADB -s "$SERIAL" shell am start -n com.apexchess.app/com.apexchess.app.MainActivity
         echo "Done! Apex Chess is running on your device."
     else
         echo ""
