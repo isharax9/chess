@@ -9,7 +9,22 @@
 
 ## 📋 Release Changelog
 
-### `v1.2.1` — Genuine Distinct TTS Voices & Zero-Jitter Board Layout *(Latest)*
+### `v1.3.0` — One-Tap Backup & Restore, Interactive Eval Bar Tutorial, Multi-Bot Home Showcase & 9-Level Custom Coach *(Latest)*
+- **One-Tap Backup & Restore (JSON / PGN)** in Settings (`BackupManager`):
+  - **Backup JSON**: Exports your entire local profile, Elo ratings, daily streak, bot crowns, puzzle & lesson progress, unlocked awards, settings, and every game (with full move-by-move reviews) via Android's native file picker—zero storage permissions required.
+  - **Restore JSON**: Atomically validates and restores a saved Apex Chess backup with full foreign-key remapping and corrupt-file protection.
+  - **Export All Games (`.pgn`)**: Exports your complete match history as a standard multi-game `.pgn` archive.
+- **Interactive Eval Bar Tutorial + Illustrated Quick Guide Sheet** in Learn:
+  - Featured **"How the Eval Bar Works"** card at the top of Learn with a live sample Eval Bar and two entry points:
+    - **Hands-On Lesson** (`lesson_00_eval_bar`): 4 interactive steps with a live animated Eval Bar reacting in real time as you play an opening push (`0.00 → +0.30`), capture a Bishop (`+3.20`), win a Queen (`+9.00`), and deliver forced Checkmate (`M1`).
+    - **Illustrated Quick Visual Guide Sheet** (`EvalBarQuickGuideSheet`): Plain-English 30-second cheat sheet with visual bars for Dead Even (`0.00`), White Advantage (`+3.20`), Black Advantage (`-5.00`), Forced Mate (`M2`), and everyday piece values.
+- **Animated Multi-Bot Showcase on Home**:
+  - Replaced the single last-played bot icon on Home's **Play Bots** card with `AnimatedBotsShowcaseIllustration`—a smooth 3-portrait fanned carousel cycling through your illustrated bots across all 5 tiers (`"20 AI Players"`).
+- **Expanded 9-Level & Customizable Coaching Sessions** (`CoachSessionSetupSheet`):
+  - Expanded **Play with Coach** from 4 tiers to **9 full-ladder levels** (`Beginner 250`, `Novice 550`, `Casual 850`, `Intermediate 1150`, `Club 1400`, `Advanced 1700`, `Master 2050`, `Grandmaster 2600`, `Apex Max 3400+`).
+  - Added full **Customize Coaching Session** setup sheet (accessible from Home, More, and Bots): choose Level, Side (`White` / `Random` / `Black`), Clock (`Unlimited` / `10 min` / `15 | 10` / `5 min`), and Coaching Style (`Full Guidance`, `Balanced Coach`, `Challenge Mode`).
+
+### `v1.2.1` — Genuine Distinct TTS Voices & Zero-Jitter Board Layout
 - **Eliminated Duplicate / Fallback TTS Voices**: Filtered out uninstalled Android TTS catalog placeholders (`KEY_FEATURE_NOT_INSTALLED` / `notInstalled`) and bare locale aliases that previously fell back silently to the same default voice, leaving only genuinely installed, distinct offline US & UK voices with friendly names (`US · Aria`, `US · Leo`, `US · Noah`, `UK · Sophie`, `UK · Arthur`, etc.).
 - **Zero-Jitter Board Stability in Coach, Bot, Puzzle & Lesson Modes**: Locked fixed heights for the Coach Dual-Bubble header (`136.dp`), Bot/OTB Hint & Quip banner (`54.dp`), Puzzle feedback card (`78.dp`), and Lesson Coach card (`86.dp`) so the chessboard never shifts vertically when Coach tips, hints, reply bubbles, or Follow-Up/Retry buttons appear.
 
@@ -92,8 +107,10 @@
   - WDL-calibrated Accuracy %, estimated performance Elo, interactive Advantage Graph, best-line previews, PGN import/export, and interactive **Retry Mistakes** drills.
 - **126+ Curated Puzzles, Daily Puzzle & "My Mistakes"**
   - Winding Wood → Master rank path (`400–2210` Elo), deterministic Daily Puzzle, personal puzzles mined automatically from your own reviewed games, and Apex AI alternate-win verification.
-- **12 Interactive Guided Lessons**
-  - Isometric diamond stepping-stone path across *Playing The Game*, *Tactical Weapons*, and *Strategy & Endgames*.
+- **13 Interactive Guided Lessons & Eval Bar Tutorial (`v1.3.0`)**
+  - Isometric diamond stepping-stone path across *Playing The Game*, *Tactical Weapons*, and *Strategy & Endgames*, led by a hands-on **How the Eval Bar Works** interactive lesson + **Illustrated Quick Visual Guide**.
+- **One-Tap Backup & Restore (`v1.3.0`)**
+  - Export/restore your complete offline profile, ratings, awards, bot trophies, settings, and reviewed games as `.json`, or export all games as a `.pgn` archive right from Settings.
 - **Interactive Local Progression & 15 Unlockable Awards**
   - Automatic Rapid / Blitz / Bullet / Puzzle Elo tracking with interactive Rating Detail sheets (W/D/L stats, rating progression sparkline, one-tap rated play), Daily Streak tracking, and 15 unlockable 3D Award medals.
 - **Inbuilt Mobile Phone Voice TTS & Live Move Announcer (`v1.2.0`)**
@@ -114,7 +131,7 @@
 | **Rules & Domain** | Pure-Kotlin FIDE MoveGenerator (Perft-verified), FEN/PGN/SAN + Figurine SAN codecs, ECO Opening Book, Offline `TacticalDetector` & `CoachEngine`, WDL `GameReviewPipeline`, `PuzzleEngine`, `ProgressionEngine` |
 | **Persistence** | Room SQLite (`v2` with lossless `MIGRATION_1_2`) + Jetpack DataStore (`1.1.4`, 16 KB aligned) |
 | **Audio, Voice & Haptics** | 44.1 kHz Procedural Staunton Wood PCM Synthesizer, Hardware-Adaptive `ChessHapticsEngine` (`VibrationEffect.Composition` 8/8 LRA Primitives + Waveform Fallback), Native On-Device Android `TextToSpeech` + `ChessSpeechFormatter` |
-| **Testing** | 26 JVM unit tests (`PerftTest`, `FenPgnSanTest`, `DomainEnginesTest`, `GameSkillsAnalyzerTest`, `ProgressionAndContentTest`, `AudioAndHapticsTest`) + On-Device Hardware Instrumentation tests (`StockfishJniTest`, `S26UltraHardwareAudioHapticsTest`) |
+| **Testing** | 29 JVM unit tests (`PerftTest`, `FenPgnSanTest`, `DomainEnginesTest`, `GameSkillsAnalyzerTest`, `ProgressionAndContentTest`, `AudioAndHapticsTest`, `BackupManagerTest`) + On-Device Hardware Instrumentation tests (`StockfishJniTest`, `S26UltraHardwareAudioHapticsTest`) |
 
 ---
 
