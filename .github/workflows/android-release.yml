@@ -51,7 +51,7 @@ jobs:
       - name: Set up Android SDK, NDK r27c & CMake
         uses: android-actions/setup-android@v3
         with:
-          packages: platforms;android-35 build-tools;35.0.1 ndk;27.3.13750724 cmake;3.31.6
+          packages: platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724 cmake;3.31.6
 
       - name: Download & Validate Neural Network Asset
         run: |
@@ -64,16 +64,27 @@ jobs:
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
 
-      - name: Decode Release Keystore (if configured in Secrets)
+      - name: Decode Release Keystore (required for release/tag builds)
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'release' }}
         run: |
           if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            if [ -z "$SIGNING_KEY_ALIAS" ] || [ -z "$SIGNING_KEY_PASSWORD" ] || [ -z "$SIGNING_STORE_PASSWORD" ]; then
+              echo "ERROR: SIGNING_KEYSTORE_BASE64 is set but one or more signing credentials are missing."
+              exit 1
+            fi
             echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
             echo "SIGNING_STORE_FILE=${{ github.workspace }}/android/app/release-keystore.jks" >> "$GITHUB_ENV"
             echo "Release keystore decoded."
+          elif [ "$IS_RELEASE" = "true" ]; then
+            echo "ERROR: Release/tag builds require SIGNING_KEYSTORE_BASE64 and signing secrets."
+            exit 1
           else
-            echo "No custom keystore secret provided; release build will use debug signing fallback."
+            echo "No custom keystore secret provided; debug branch/PR build will use debug signing."
           fi
 
       - name: Build Debug APK
@@ -89,6 +100,20 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+
+      - name: Verify Release Signing Certificate (MacNa Verified Key)
+        if: "${{ github.event.inputs.build_type == 'release' || startsWith(github.ref, 'refs/tags/v') }}"
+        run: |
+          EXPECTED_APK_SHA256="59a073f44ddb8bc6d28f6f3054fab906b799817e93c9511ca7ec1b5f3e1bbda9"
+          EXPECTED_AAB_SHA256="59:A0:73:F4:4D:DB:8B:C6:D2:8F:6F:30:54:FA:B9:06:B7:99:81:7E:93:C9:51:1C:A7:EC:1B:5F:3E:1B:BD:A9"
+          APKSIGNER="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          APK_CERTS=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
+          echo "$APK_CERTS"
+          echo "$APK_CERTS" | grep -iq "$EXPECTED_APK_SHA256" || { echo "ERROR: Release APK signing cert does not match verified MacNa key!"; exit 1; }
+          AAB_CERTS=$(keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab)
+          echo "$AAB_CERTS"
+          echo "$AAB_CERTS" | grep -iq "$EXPECTED_AAB_SHA256" || { echo "ERROR: Release AAB signing cert does not match verified MacNa key!"; exit 1; }
+          echo "Verified MacNa signing certificate on both release APK and AAB!"
 
       - name: Verify 16 KB ELF Page-Size Alignment on All Native Libraries
         run: |
@@ -133,6 +158,14 @@ jobs:
         with:
           name: ApexChess-AAB
           path: release-artifacts/*.aab
+
+      - name: Upload Native Debug Symbols Artifact
+        if: "${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.build_type == 'release' }}"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexChess-Native-Debug-Symbols
+          path: android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+          if-no-files-found: warn
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

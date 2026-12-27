@@ -55,7 +55,8 @@ flowchart LR
 
 | Version | Release Date (UTC+05:30) | Summary |
 | :--- | :--- | :--- |
-| **`v1.3.1`** *(Latest)* | **2026-12-21 00:45** | Larger high-contrast Bot hints, full scrollable/expandable Coach & Game Review advice (zero `...` truncation), instant TTS stop on back/exit + muted-by-default TTS, and cleaner Learn path |
+| **`v1.4.0`** *(Latest)* | **2026-12-27 19:45** | Migrated to MacNa package (`com.macna.apexchess`) with verified signing key, Android 16 (API 36) target, native debug symbols, GPLv3 LICENSE, hosted offline Privacy Policy, Play Store assets & CI certificate verification |
+| **`v1.3.1`** | **2026-12-21 00:45** | Larger high-contrast Bot hints, full scrollable/expandable Coach & Game Review advice (zero `...` truncation), instant TTS stop on back/exit + muted-by-default TTS, and cleaner Learn path |
 | **`v1.3.0`** | **2026-12-20 17:45** | One-tap Backup & Restore (JSON/PGN), Interactive Eval Bar Tutorial + Illustrated Quick Guide Sheet, Animated Multi-Bot Home Showcase & 9-Level Customizable Coach Sessions |
 | **`v1.2.1`** | **2026-12-20 17:19** | Filtered uninstalled/duplicate Android TTS catalog entries (12 genuine distinct offline voices) & locked fixed header heights for zero vertical board shift |
 | **`v1.2.0`** | **2026-12-20 17:10** | Native Phone Voice TTS & Live Move Announcer, Piece-by-Piece Flagship LRA Haptic Engine (`8/8` primitives tuned on Galaxy S26 Ultra) & 44.1 kHz Staunton Wood Acoustics |

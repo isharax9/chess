@@ -52,7 +52,7 @@ if [ -x "$(command -v "$ADB")" ]; then
         echo "Installing Apex Chess directly to connected Android device ($SERIAL)..."
         $ADB -s "$SERIAL" install -r "$APK_PATH"
         echo "Launching Apex Chess on device ($SERIAL)..."
-        $ADB -s "$SERIAL" shell am start -n com.apexchess.app/com.apexchess.app.MainActivity
+        $ADB -s "$SERIAL" shell am start -n com.macna.apexchess/com.apexchess.app.MainActivity
         echo "Done! Apex Chess is running on your device."
     else
         echo ""
