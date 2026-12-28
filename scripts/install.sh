@@ -39,8 +39,11 @@ cp "$APK_PATH" "$PROJECT_DIR/build-output/debug/apex-chess-debug.apk"
 echo "Build complete: $APK_PATH"
 
 if [ -x "$(command -v "$ADB")" ]; then
-    # Prefer USB-connected physical hardware when multiple ADB transports (e.g. USB + Wi-Fi) exist
+    # Prefer Samsung Galaxy S26 Ultra (SM_S948B) when connected, then any USB hardware, then first online device
     SERIAL="${ANDROID_SERIAL:-}"
+    if [ -z "$SERIAL" ]; then
+        SERIAL=$($ADB devices -l | awk '/device / && /model:SM_S948B/ {print $1; exit}')
+    fi
     if [ -z "$SERIAL" ]; then
         SERIAL=$($ADB devices -l | awk '/device / && /usb:/ {print $1; exit}')
     fi

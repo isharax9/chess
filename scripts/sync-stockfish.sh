@@ -55,8 +55,8 @@ for f in .github/workflows/*.yml .github/workflows/*.yaml; do
     fi
 done
 
-# Preserve mobile-only scripts and Android submodule pointer
-git checkout HEAD -- .github/workflows/android-release.yml .github/workflows/sync-stockfish.yml scripts/install.sh scripts/sync-stockfish.sh .gitmodules android 2>/dev/null || true
+# Preserve mobile-only scripts, workspace rules, and Android submodule pointer
+git checkout HEAD -- .github/workflows/android-release.yml .github/workflows/sync-stockfish.yml scripts/install.sh scripts/sync-stockfish.sh .gitmodules AGENTS.md android 2>/dev/null || true
 
 # Preserve Android build-output ignore entry if .gitignore conflicted
 if git ls-files -u -- .gitignore | grep -q .; then
