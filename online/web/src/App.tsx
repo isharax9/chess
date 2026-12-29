@@ -507,11 +507,14 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
     const socket = new OnlineRoomSocket(roomCode, playerToken, {
       onStatusChange: (status) => {
         setConnStatus(status);
-        if (status === 'unauthorized') {
+        if (status === 'disconnected') {
+          setPendingMove(null);
+        } else if (status === 'unauthorized') {
           clearRoomSession(roomCode);
           setPlayerToken(null);
           setSnapshot(null);
           setAssignedColor(null);
+          setPendingMove(null);
         }
       },
       onWelcome: (color, nextSnap, receivedAt) => {
@@ -535,7 +538,8 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
           ) {
             return null;
           }
-          return pm;
+          // Only retain pendingMove across welcome if the socket actually has it queued to flush now
+          return socket.hasQueuedMove(pm.moveIndex) ? pm : null;
         });
       },
       onState: (nextSnap, receivedAt) => {
@@ -746,6 +750,10 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
     setMuted(next);
   }, [muted]);
 
+  const handleReconnectNow = useCallback(() => {
+    socketRef.current?.reconnectNow();
+  }, []);
+
   // --------------------------------------------------------------------------
   // Invalid room code in URL
   // --------------------------------------------------------------------------
@@ -891,11 +899,26 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
       <main className="page-center">
         {androidBanner}
         <section className="card" style={{ textAlign: 'center' }}>
-          <div className="spinner" />
-          <p className="invite-meta">Connecting to room {formatRoomCode(roomCode)}...</p>
-          <button type="button" className="btn btn--secondary" onClick={() => onNavigate('/')}>
-            Cancel
-          </button>
+          {connStatus === 'disconnected' ? (
+            <>
+              <h2 className="modal-title">Disconnected</h2>
+              <p className="invite-meta">Connection to room {formatRoomCode(roomCode)} was paused.</p>
+              <button type="button" className="btn btn--primary" onClick={handleReconnectNow}>
+                Reconnect
+              </button>
+              <button type="button" className="btn btn--secondary" onClick={() => onNavigate('/')}>
+                Back Home
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="spinner" />
+              <p className="invite-meta">Connecting to room {formatRoomCode(roomCode)}...</p>
+              <button type="button" className="btn btn--secondary" onClick={() => onNavigate('/')}>
+                Cancel
+              </button>
+            </>
+          )}
         </section>
       </main>
     );
@@ -936,8 +959,17 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
             </p>
             <div className="waiting-pulse-row">
               <span className="pulse-dot" />
-              Waiting for friend to join...
+              {connStatus === 'disconnected'
+                ? 'Disconnected from room'
+                : connStatus === 'connected'
+                  ? 'Waiting for friend to join...'
+                  : 'Reconnecting...'}
             </div>
+            {connStatus !== 'connected' && (
+              <button type="button" className="btn btn--secondary btn--sm" onClick={handleReconnectNow}>
+                Reconnect Now
+              </button>
+            )}
           </div>
 
           <button type="button" className="btn btn--primary" onClick={handleShareLink}>
@@ -991,7 +1023,7 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
 
   const canAbort = snapshot.status === 'PLAYING' && snapshot.uciMoves.length < 2;
   const canInteractBoard =
-    isLiveView && snapshot.status === 'PLAYING' && !pendingMove;
+    isLiveView && snapshot.status === 'PLAYING' && connStatus !== 'disconnected' && !pendingMove;
 
   const isTerminal = snapshot.status === 'FINISHED' || snapshot.status === 'ABORTED';
   const gameOverKey = `${snapshot.gameNumber}-${snapshot.status}`;
@@ -1171,20 +1203,41 @@ const RoomView: React.FC<RoomViewProps> = ({ rawCode, initialSeat, onNavigate, o
               Result
             </button>
           )}
-          <div
-            className={`conn-pill ${connStatus === 'connected' ? 'conn-pill--live' : 'conn-pill--warn'}`}
-          >
-            <span className="conn-dot" />
-            {connStatus === 'connected'
-              ? tc.label
-              : connStatus === 'disconnected'
-                ? 'Disconnected'
-                : 'Reconnecting...'}
-          </div>
+          {connStatus === 'connected' ? (
+            <div className="conn-pill conn-pill--live">
+              <span className="conn-dot" />
+              {tc.label}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="conn-pill conn-pill--warn conn-pill--clickable"
+              onClick={handleReconnectNow}
+              title="Tap to reconnect"
+              aria-label="Reconnect to room"
+            >
+              <span className="conn-dot" />
+              {connStatus === 'disconnected' ? 'Disconnected' : 'Reconnecting...'}
+            </button>
+          )}
         </div>
       </header>
 
       {/* Contextual banners */}
+      {connStatus === 'disconnected' && (
+        <div className="status-banner status-banner--disconnect" role="alert">
+          <span>Disconnected from room</span>
+          <div className="banner-actions">
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={handleReconnectNow}
+            >
+              Reconnect
+            </button>
+          </div>
+        </div>
+      )}
       {hasIncomingDrawOffer && (
         <div className="status-banner status-banner--draw" role="alert">
           <span>{opponentSeat?.name ?? 'Opponent'} offered a draw</span>

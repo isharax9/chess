@@ -69,6 +69,7 @@ export interface PersistedRoomState {
 
 interface SocketAttachment {
   token: string;
+  cid: string | null;
 }
 
 interface InitRoomPayload {
@@ -394,6 +395,25 @@ export class GameRoom {
     return null;
   }
 
+  private getSocketCid(ws: WebSocket): string | null {
+    try {
+      const attachment = ws.deserializeAttachment() as Partial<SocketAttachment> | null | undefined;
+      if (attachment && typeof attachment.cid === "string" && attachment.cid.length > 0) {
+        return attachment.cid;
+      }
+    } catch {
+      // Fallback to tags if attachment is unavailable.
+    }
+    const tags = this.ctx.getTags(ws);
+    for (const tag of tags) {
+      if (tag.startsWith("cid:")) {
+        const value = tag.slice("cid:".length);
+        return value.length > 0 ? value : null;
+      }
+    }
+    return null;
+  }
+
   private getColorForToken(state: PersistedRoomState, token: string | null): PlayerColor | null {
     if (!token) return null;
     if (state.white?.token === token) return "WHITE";
@@ -696,20 +716,35 @@ export class GameRoom {
 
     this.settleTimeouts(this.state, nowMs);
 
+    const rawCid = url.searchParams.get("cid")?.trim() || null;
+    const cid = rawCid ? rawCid.slice(0, 128) : null;
+
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
 
-    // Tag socket with immutable token tag + initial color tag; authoritative color
-    // is always resolved dynamically from token so rematch swaps stay accurate.
-    this.ctx.acceptWebSocket(server, [`token:${token}`, color.toLowerCase()]);
-    server.serializeAttachment({ token } satisfies SocketAttachment);
+    // Tag socket with immutable token tag + initial color tag (+ optional cid tag);
+    // authoritative color is always resolved dynamically from token so rematch swaps stay accurate.
+    const tags = [`token:${token}`, color.toLowerCase()];
+    if (cid) {
+      tags.push(`cid:${cid}`);
+    }
+    this.ctx.acceptWebSocket(server, tags);
+    server.serializeAttachment({ token, cid } satisfies SocketAttachment);
 
     // Close any older stale socket for this same player token.
+    // Same non-null cid -> 4002 (same tab/device reconnecting over its own stale socket).
+    // Different or missing cid -> 4000 (replaced by another tab/device).
     for (const existing of this.getSocketsForToken(token)) {
       if (existing === server) continue;
+      const existingCid = this.getSocketCid(existing);
+      const sameClient = cid !== null && existingCid !== null && existingCid === cid;
       try {
-        existing.close(4000, "Replaced by new connection");
+        if (sameClient) {
+          existing.close(4002, "Superseded by reconnect");
+        } else {
+          existing.close(4000, "Replaced by another connection");
+        }
       } catch {
         // Ignore already-closed sockets.
       }
@@ -1166,8 +1201,10 @@ export class GameRoom {
     reason: string,
     _wasClean: boolean,
   ): Promise<void> {
+    const safeCode = code === 1000 || (code >= 3000 && code <= 4999) ? code : 1000;
+    const safeReason = safeCode === code ? reason : reason || "Closed";
     try {
-      ws.close(code, reason);
+      ws.close(safeCode, safeReason);
     } catch {
       // Socket may already be closed.
     }

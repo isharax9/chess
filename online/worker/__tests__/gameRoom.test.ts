@@ -37,6 +37,9 @@ class MockWebSocket {
   }
 
   close(code = 1000, reason = ""): void {
+    if (code === 1005 || code === 1006 || code === 1015) {
+      throw new RangeError(`Invalid reserved WebSocket close code: ${code}`);
+    }
     if (this.readyState === MockWebSocket.CLOSED) return;
     this.readyState = MockWebSocket.CLOSED;
     this.closeEvents.push({ code, reason });
@@ -202,10 +205,15 @@ class TestHarness {
   async connectWs(
     roomCode: string,
     token: string,
+    cid?: string,
   ): Promise<{ client: MockWebSocket; server: MockWebSocket; messages: ServerWsMessage[] }> {
-    const resp = await this.fetch(`/api/rooms/${roomCode}/ws?token=${encodeURIComponent(token)}`, {
-      headers: { Upgrade: "websocket" },
-    });
+    const cidQuery = cid !== undefined ? `&cid=${encodeURIComponent(cid)}` : "";
+    const resp = await this.fetch(
+      `/api/rooms/${roomCode}/ws?token=${encodeURIComponent(token)}${cidQuery}`,
+      {
+        headers: { Upgrade: "websocket" },
+      },
+    );
     expect(resp.status).toBe(101);
     const client = (resp as unknown as { webSocket: MockWebSocket }).webSocket;
     const server = client.peer;
@@ -953,7 +961,8 @@ describe("Draws, Aborts, Resignations, Disconnects, Rematches & TTL", () => {
     }
   });
 
-  it("handles 60s disconnect grace period, reconnect clearing, and ABANDONED alarm", async () => {
+  it("handles 120s disconnect grace period, reconnect clearing, and ABANDONED alarm", async () => {
+    expect(DISCONNECT_GRACE_MS).toBe(120_000);
     const h = new TestHarness();
     const { roomCode, white, black } = await h.setupConnectedMatch({ timeControlId: "UNLIMITED" });
 
@@ -971,21 +980,22 @@ describe("Draws, Aborts, Resignations, Disconnects, Rematches & TTL", () => {
     expect(dropState.type).toBe("state");
     if (dropState.type === "state") {
       expect(dropState.snapshot.black?.connected).toBe(false);
-      expect(dropState.snapshot.black?.disconnectDeadlineMs).toBe(dropTime + DISCONNECT_GRACE_MS);
+      expect(dropState.snapshot.black?.disconnectDeadlineMs).toBe(dropTime + 120_000);
     }
 
-    // Reconnect after 20s clears disconnectDeadlineMs
-    vi.advanceTimersByTime(20_000);
+    // Reconnect after 75s (past old 60s threshold, within 120s grace) clears disconnectDeadlineMs
+    vi.advanceTimersByTime(75_000);
     const blackReconn = await h.connectWs(roomCode, black.token);
     expect(blackReconn.messages[0].type).toBe("welcome");
     if (blackReconn.messages[0].type === "welcome") {
       expect(blackReconn.messages[0].assignedColor).toBe("BLACK");
+      expect(blackReconn.messages[0].snapshot.status).toBe("PLAYING");
       expect(blackReconn.messages[0].snapshot.black?.connected).toBe(true);
       expect(blackReconn.messages[0].snapshot.black?.disconnectDeadlineMs).toBeNull();
     }
     white.client.drainMessages();
 
-    // Now White drops and stays disconnected past 60s -> ABANDONED, Black wins
+    // Now White drops and stays disconnected past 120s -> ABANDONED, Black wins
     await h.closeWs(roomCode, white.server);
     blackReconn.client.drainMessages();
 
@@ -997,6 +1007,46 @@ describe("Draws, Aborts, Resignations, Disconnects, Rematches & TTL", () => {
     if (abandonMsg.type === "state") {
       expect(abandonMsg.snapshot.status).toBe("FINISHED");
       expect(abandonMsg.snapshot.outcome).toEqual({ termination: "ABANDONED", winner: "BLACK" });
+    }
+  });
+
+  it("uses close code 4002 for same-cid reconnect, 4000 for different-cid, and safely maps reserved close code 1006", async () => {
+    const h = new TestHarness();
+    const { roomCode, white, black } = await h.setupConnectedMatch({ timeControlId: "UNLIMITED" });
+
+    // Connect White with client id "tab-1" (replaces initial no-cid socket with 4000)
+    const tab1First = await h.connectWs(roomCode, white.token, "tab-1");
+    expect(white.server.closeEvents).toEqual([
+      { code: 4000, reason: "Replaced by another connection" },
+    ]);
+
+    // Simulate hibernation to confirm cid persists via attachment/tags
+    h.simulateHibernation(roomCode);
+
+    // Same token + same cid ("tab-1") -> closes stale socket with 4002 (NOT 4000)
+    const tab1Reconnect = await h.connectWs(roomCode, white.token, "tab-1");
+    expect(tab1First.server.closeEvents).toEqual([
+      { code: 4002, reason: "Superseded by reconnect" },
+    ]);
+
+    // Same token + different cid ("tab-2") -> closes prior socket with 4000
+    const tab2 = await h.connectWs(roomCode, white.token, "tab-2");
+    expect(tab1Reconnect.server.closeEvents).toEqual([
+      { code: 4000, reason: "Replaced by another connection" },
+    ]);
+
+    black.client.drainMessages();
+
+    // Reserved close code 1006 in webSocketClose must NOT throw and must close safely with 1000
+    const dropTime = Date.now();
+    await expect(h.closeWs(roomCode, tab2.server, 1006, "")).resolves.toBeUndefined();
+    expect(tab2.server.closeEvents).toEqual([{ code: 1000, reason: "Closed" }]);
+
+    const opponentMsg = black.client.drainMessages()[0];
+    expect(opponentMsg.type).toBe("state");
+    if (opponentMsg.type === "state") {
+      expect(opponentMsg.snapshot.white?.connected).toBe(false);
+      expect(opponentMsg.snapshot.white?.disconnectDeadlineMs).toBe(dropTime + 120_000);
     }
   });
 

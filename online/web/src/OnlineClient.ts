@@ -166,38 +166,42 @@ export interface OnlineRoomSocketCallbacks {
 }
 
 const BACKOFF_STEPS_MS = [750, 1500, 3000, 5000, 8000];
-const HEARTBEAT_INTERVAL_MS = 15_000;
+export const HEARTBEAT_INTERVAL_MS = 10_000;
+export const PONG_TIMEOUT_MS = 5_000;
+export const LIVENESS_PROBE_TIMEOUT_MS = 3_500;
+export const CONNECT_TIMEOUT_MS = 8_000;
+
+function generateClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export class OnlineRoomSocket {
   private readonly roomCode: string;
   private readonly playerToken: string;
+  private readonly cid: string = generateClientId();
   private readonly callbacks: OnlineRoomSocketCallbacks;
 
   private ws: WebSocket | null = null;
   private closed = false;
   private hasConnectedOnce = false;
+  private welcomed = false;
   private attempt = 0;
-  private reconnectTimer: number | null = null;
-  private heartbeatTimer: number | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingMessages: ClientWsMessage[] = [];
 
   private readonly handleOnline = (): void => {
-    if (!this.closed && (!this.ws || this.ws.readyState !== WebSocket.OPEN)) {
-      this.attempt = 0;
-      this.clearReconnectTimer();
-      this.connect();
-    }
+    this.handleResumeSignal();
   };
 
   private readonly handleVisibility = (): void => {
-    if (
-      document.visibilityState === 'visible' &&
-      !this.closed &&
-      (!this.ws || this.ws.readyState !== WebSocket.OPEN)
-    ) {
-      this.attempt = 0;
-      this.clearReconnectTimer();
-      this.connect();
+    if (document.visibilityState === 'visible') {
+      this.handleResumeSignal();
     }
   };
 
@@ -212,17 +216,63 @@ export class OnlineRoomSocket {
     this.connect();
   }
 
+  public getClientId(): string {
+    return this.cid;
+  }
+
+  public hasQueuedMove(clientMoveIndex: number): boolean {
+    return this.pendingMessages.some(
+      (msg) => msg.type === 'move' && msg.clientMoveIndex === clientMoveIndex,
+    );
+  }
+
   private buildWsUrl(): string {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${protocol}//${window.location.host}/api/rooms/${encodeURIComponent(
       this.roomCode,
-    )}/ws?token=${encodeURIComponent(this.playerToken)}`;
+    )}/ws?token=${encodeURIComponent(this.playerToken)}&cid=${encodeURIComponent(this.cid)}`;
+  }
+
+  private handleResumeSignal(): void {
+    if (this.closed) return;
+    const readyState = this.ws?.readyState;
+    if (readyState === WebSocket.CONNECTING) {
+      // Let the in-flight handshake finish instead of racing a second socket
+      return;
+    }
+    if (readyState === WebSocket.OPEN) {
+      this.probeLiveness();
+      return;
+    }
+    this.attempt = 0;
+    this.clearReconnectTimer();
+    this.connect();
+  }
+
+  private detachAndCloseSocket(reason: string): void {
+    this.clearConnectTimeout();
+    this.stopHeartbeat();
+    this.clearPongTimeout();
+    this.welcomed = false;
+
+    const old = this.ws;
+    if (!old) return;
+    this.ws = null;
+    old.onopen = null;
+    old.onmessage = null;
+    old.onerror = null;
+    old.onclose = null;
+    try {
+      old.close(1000, reason);
+    } catch {
+      // Ignore close errors on already-closed sockets
+    }
   }
 
   private connect(): void {
     if (this.closed) return;
     this.clearReconnectTimer();
-    this.stopHeartbeat();
+    this.detachAndCloseSocket('Replacing socket');
 
     this.callbacks.onStatusChange(this.hasConnectedOnce ? 'reconnecting' : 'connecting');
 
@@ -236,20 +286,37 @@ export class OnlineRoomSocket {
 
     this.ws = ws;
 
+    this.connectTimeoutTimer = globalThis.setTimeout(() => {
+      this.connectTimeoutTimer = null;
+      if (this.closed || this.ws !== ws) return;
+      if (ws.readyState === WebSocket.CONNECTING) {
+        this.detachAndCloseSocket('Connect timeout');
+        this.callbacks.onStatusChange('reconnecting');
+        this.scheduleReconnect();
+      }
+    }, CONNECT_TIMEOUT_MS);
+
     ws.onopen = () => {
       if (this.closed || this.ws !== ws) {
-        ws.close();
+        try {
+          ws.close(1000, 'Stale socket');
+        } catch {
+          // Ignore
+        }
         return;
       }
+      this.clearConnectTimeout();
       this.hasConnectedOnce = true;
       this.attempt = 0;
       this.callbacks.onStatusChange('connected');
       this.startHeartbeat();
-      this.flushQueue();
     };
 
     ws.onmessage = (event) => {
       if (this.closed || this.ws !== ws) return;
+      // Any message from the server proves socket liveness
+      this.clearPongTimeout();
+
       const receivedAt = Date.now();
       let msg: ServerWsMessage;
       try {
@@ -260,7 +327,9 @@ export class OnlineRoomSocket {
 
       switch (msg.type) {
         case 'welcome':
+          this.welcomed = true;
           this.callbacks.onWelcome(msg.assignedColor, msg.snapshot, receivedAt);
+          this.flushQueueAfterWelcome(msg.snapshot);
           break;
         case 'state':
           this.callbacks.onState(msg.snapshot, receivedAt);
@@ -268,49 +337,90 @@ export class OnlineRoomSocket {
         case 'error':
           if (msg.code === 'UNAUTHORIZED') {
             this.closed = true;
-            this.stopHeartbeat();
+            this.detachAndCloseSocket('Unauthorized');
             this.callbacks.onStatusChange('unauthorized');
           }
           this.callbacks.onServerError(msg.code, msg.message);
           break;
         case 'pong':
-          // Heartbeat acknowledged
+          // Watchdog cleared above
           break;
       }
     };
 
     ws.onerror = () => {
-      // onclose will trigger reconnect handling
+      // onclose (or connect/pong watchdog) handles reconnect
     };
 
     ws.onclose = (event) => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.welcomed = false;
+      this.clearConnectTimeout();
       this.stopHeartbeat();
+      this.clearPongTimeout();
 
       if (this.closed) {
         this.callbacks.onStatusChange('disconnected');
         return;
       }
 
-      // Server replaced this socket with a newer connection (e.g. duplicate tab) — do not reconnect-loop
+      // Server replaced this socket with a newer connection from another tab/device.
+      // Pause auto-reconnect to avoid fighting; user can recover anytime via reconnectNow().
       if (event.code === 4000) {
         this.closed = true;
         this.callbacks.onStatusChange('disconnected');
         return;
       }
 
-      // If server rejected the initial handshake cleanly before ever connecting
-      // with policy/auth codes, surface unauthorized so UI can fall back to Join Card.
-      if (event.code === 4001 || event.code === 1008 || (!this.hasConnectedOnce && event.code === 1006 && this.attempt >= 1)) {
+      // Explicit auth/policy rejection -> clear session and fall back to Join Card.
+      if (event.code === 4001 || event.code === 1008) {
         this.closed = true;
         this.callbacks.onStatusChange('unauthorized');
         return;
       }
 
+      // 4002 (same-client superseded) and all transient close codes (including 1006) keep retrying cleanly.
       this.callbacks.onStatusChange('reconnecting');
       this.scheduleReconnect();
     };
+  }
+
+  public reconnectNow(): void {
+    this.closed = false;
+    this.attempt = 0;
+    this.clearReconnectTimer();
+    this.detachAndCloseSocket('Manual reconnect');
+    this.connect();
+  }
+
+  private probeLiveness(): void {
+    this.sendPingWithWatchdog(LIVENESS_PROBE_TIMEOUT_MS);
+  }
+
+  private sendPingWithWatchdog(timeoutMs: number): void {
+    if (this.closed || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const targetWs = this.ws;
+
+    try {
+      targetWs.send(JSON.stringify({ type: 'ping', ts: Date.now() } satisfies ClientWsMessage));
+    } catch {
+      this.detachAndCloseSocket('Ping send failed');
+      this.attempt = 0;
+      this.callbacks.onStatusChange('reconnecting');
+      this.connect();
+      return;
+    }
+
+    this.clearPongTimeout();
+    this.pongTimeoutTimer = globalThis.setTimeout(() => {
+      this.pongTimeoutTimer = null;
+      if (this.closed || this.ws !== targetWs) return;
+      this.detachAndCloseSocket('Pong timeout');
+      this.attempt = 0;
+      this.callbacks.onStatusChange('reconnecting');
+      this.connect();
+    }, timeoutMs);
   }
 
   private scheduleReconnect(): void {
@@ -319,52 +429,94 @@ export class OnlineRoomSocket {
     const baseDelay = BACKOFF_STEPS_MS[Math.min(this.attempt, BACKOFF_STEPS_MS.length - 1)];
     const jitter = Math.floor(Math.random() * 250);
     this.attempt += 1;
-    this.reconnectTimer = window.setTimeout(() => {
+    this.reconnectTimer = globalThis.setTimeout(() => {
+      this.reconnectTimer = null;
       this.connect();
     }, baseDelay + jitter);
   }
 
   private clearReconnectTimer(): void {
     if (this.reconnectTimer !== null) {
-      window.clearTimeout(this.reconnectTimer);
+      globalThis.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+  }
+
+  private clearConnectTimeout(): void {
+    if (this.connectTimeoutTimer !== null) {
+      globalThis.clearTimeout(this.connectTimeoutTimer);
+      this.connectTimeoutTimer = null;
+    }
+  }
+
+  private clearPongTimeout(): void {
+    if (this.pongTimeoutTimer !== null) {
+      globalThis.clearTimeout(this.pongTimeoutTimer);
+      this.pongTimeoutTimer = null;
     }
   }
 
   private startHeartbeat(): void {
     this.stopHeartbeat();
-    this.heartbeatTimer = window.setInterval(() => {
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({ type: 'ping', ts: Date.now() } satisfies ClientWsMessage));
-      }
+    this.heartbeatTimer = globalThis.setInterval(() => {
+      this.sendPingWithWatchdog(PONG_TIMEOUT_MS);
     }, HEARTBEAT_INTERVAL_MS);
   }
 
   private stopHeartbeat(): void {
     if (this.heartbeatTimer !== null) {
-      window.clearInterval(this.heartbeatTimer);
+      globalThis.clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
   }
 
-  private flushQueue(): void {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    while (this.pendingMessages.length > 0) {
-      const next = this.pendingMessages.shift()!;
-      this.ws.send(JSON.stringify(next));
+  private flushQueueAfterWelcome(snapshot: RoomSnapshot): void {
+    if (this.closed || !this.ws || this.ws.readyState !== WebSocket.OPEN || !this.welcomed) return;
+    const queued = this.pendingMessages;
+    this.pendingMessages = [];
+
+    for (const msg of queued) {
+      if (msg.type === 'move') {
+        if (snapshot.status !== 'PLAYING' || msg.clientMoveIndex !== snapshot.uciMoves.length) {
+          continue;
+        }
+      }
+      try {
+        this.ws.send(JSON.stringify(msg));
+      } catch {
+        if (msg.type === 'move') {
+          this.pendingMessages.push(msg);
+        }
+        this.detachAndCloseSocket('Flush send failed');
+        this.callbacks.onStatusChange('reconnecting');
+        this.scheduleReconnect();
+        return;
+      }
     }
+  }
+
+  private queueMessage(msg: ClientWsMessage): void {
+    if (msg.type === 'move') {
+      this.pendingMessages = this.pendingMessages.filter((m) => m.type !== 'move');
+    }
+    this.pendingMessages.push(msg);
   }
 
   private send(msg: ClientWsMessage, queueIfOffline = false): void {
     if (this.closed) return;
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(msg));
-    } else if (queueIfOffline) {
-      // Keep only the most recent move/action to avoid stale bursts
-      if (msg.type === 'move') {
-        this.pendingMessages = this.pendingMessages.filter((m) => m.type !== 'move');
+    if (this.ws && this.ws.readyState === WebSocket.OPEN && this.welcomed) {
+      try {
+        this.ws.send(JSON.stringify(msg));
+      } catch {
+        if (queueIfOffline) {
+          this.queueMessage(msg);
+        }
+        this.detachAndCloseSocket('Send failed');
+        this.callbacks.onStatusChange('reconnecting');
+        this.scheduleReconnect();
       }
-      this.pendingMessages.push(msg);
+    } else if (queueIfOffline) {
+      this.queueMessage(msg);
     }
   }
 
@@ -399,20 +551,8 @@ export class OnlineRoomSocket {
   public close(): void {
     this.closed = true;
     this.clearReconnectTimer();
-    this.stopHeartbeat();
+    this.detachAndCloseSocket('Client closed');
     window.removeEventListener('online', this.handleOnline);
     document.removeEventListener('visibilitychange', this.handleVisibility);
-    if (this.ws) {
-      this.ws.onopen = null;
-      this.ws.onmessage = null;
-      this.ws.onerror = null;
-      this.ws.onclose = null;
-      try {
-        this.ws.close(1000, 'Client closed');
-      } catch {
-        // Ignore
-      }
-      this.ws = null;
-    }
   }
 }

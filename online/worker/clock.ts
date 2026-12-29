@@ -1,6 +1,6 @@
 import type { PlayerColor, RoomStatus } from "../shared/protocol.js";
 
-export const DISCONNECT_GRACE_MS = 60_000;
+export const DISCONNECT_GRACE_MS = 120_000;
 export const WAITING_ROOM_TTL_MS = 30 * 60_000;
 export const FINISHED_ROOM_TTL_MS = 2 * 60 * 60_000;
 
